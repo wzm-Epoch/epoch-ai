@@ -24,7 +24,7 @@ export default async function ExperimentPage({ params }: Params) {
   const item = getExperiment((await params).id);
   if (!item) notFound();
   const paper = getPaper(item.paperId)!;
-  const path = "/media/experiments/" + item.id + "/";
+  const path = (process.env.NEXT_PUBLIC_EPOCH_BASE_PATH ?? "") + "/media/experiments/" + item.id + "/";
   return <>
     <Breadcrumb list="实验中心" href="/experiments/" current={item.title} />
     <PageHead title={item.title} description={item.goal} />
