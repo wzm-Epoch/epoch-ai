@@ -16,12 +16,15 @@ test("首次入口、筛选、三期直达、图表和 404", async ({ page }, te
   await page.getByRole("link", { name: "开始第 01 期" }).click();
   await expect(page.getByRole("heading", { name: pages[0][1], exact: true })).toBeVisible();
   await page.goto("/papers/");
-  await page.getByRole("searchbox").fill("Bengio");
+  const catalogStatus = page.getByRole("status");
+  await expect(catalogStatus).toHaveText(/共 \d+ 篇论文/);
+  const fullCount = await catalogStatus.innerText();
+  await page.getByRole("searchbox").fill("LeNet 与卷积神经网络");
   await expect(page.getByRole("status")).toHaveText("共 1 篇论文");
   await page.getByLabel("按难度筛选").selectOption("1");
   await expect(page.getByRole("heading", { name: "没有符合条件的论文" })).toBeVisible();
   await page.getByRole("button", { name: "清除筛选" }).click();
-  await expect(page.getByRole("status")).toHaveText("共 3 篇论文");
+  await expect(catalogStatus).toHaveText(fullCount);
   for (const [slug, title] of pages) {
     const response = await page.goto("/papers/" + slug + "/");
     expect(response?.status()).toBe(200);
@@ -88,9 +91,12 @@ test("阅读恢复、实验下载与保存、自测判分、备份往返和坏�
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("档案不是有效的 JSON。");
   await expect(page.getByText("1 / 2", { exact: true })).toBeVisible();
 
+  const rows = page.locator("section").filter({ has: page.getByRole("heading", { name: "阅读进度" }) }).getByRole("listitem");
+  const paperCount = await rows.locator("progress").count();
+  expect(paperCount).toBeGreaterThanOrEqual(pages.length);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByText("0/10 节", { exact: true })).toHaveCount(3);
+  await expect(rows.getByText("0/10 节", { exact: true })).toHaveCount(paperCount);
   await file.setInputFiles(backupPath!);
   await expect(page.getByRole("region", { name: "备份预览" })).toBeVisible();
   await page.getByRole("button", { name: "确认恢复" }).click();
