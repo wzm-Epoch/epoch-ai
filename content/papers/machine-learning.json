@@ -1,0 +1,104 @@
+{
+  "quiz": {
+    "id": "machine-learning-quiz",
+    "paperId": "issue-1",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "objective-1",
+        "type": "single",
+        "prompt": "哪一步应留到超参数选定以后？",
+        "options": [
+          {
+            "id": "a",
+            "label": "用交叉验证比较候选深度"
+          },
+          {
+            "id": "b",
+            "label": "用独立测试集评估最终模型"
+          },
+          {
+            "id": "c",
+            "label": "用训练集拟合权重"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "反复查看测试集会让它参与模型选择，最终分数容易偏乐观。",
+        "sectionId": "results"
+      },
+      {
+        "id": "objective-2",
+        "type": "multiple",
+        "prompt": "哪些属于论文的学习算法三要素？",
+        "options": [
+          {
+            "id": "a",
+            "label": "表示"
+          },
+          {
+            "id": "b",
+            "label": "评价"
+          },
+          {
+            "id": "c",
+            "label": "优化"
+          },
+          {
+            "id": "d",
+            "label": "数据采集频率"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "表示决定假设空间，评价提供优劣标准，优化在假设空间中搜索。",
+        "sectionId": "method"
+      },
+      {
+        "id": "open-1",
+        "type": "open",
+        "prompt": "为什么训练准确率达到 100%，仍然不能说明模型具有良好的泛化能力？",
+        "answer": "因为训练准确率只衡量模型对已见样本的拟合程度。模型可能记住了训练数据中的偶然特征或噪声，无法正确预测新样本。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "results"
+      },
+      {
+        "id": "open-2",
+        "type": "open",
+        "prompt": "机器学习的 Representation、Evaluation、Optimization 分别负责什么？",
+        "answer": "Representation 决定模型能够表达哪些函数；Evaluation 决定如何衡量模型表现；Optimization 决定如何寻找较好的模型参数。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "method"
+      },
+      {
+        "id": "open-3",
+        "type": "open",
+        "prompt": "增加训练数据一定能够改善模型吗？",
+        "answer": "不一定。新增数据的质量、代表性、标签准确性及其与实际任务的匹配程度都会影响结果。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "limitations"
+      },
+      {
+        "id": "open-4",
+        "type": "open",
+        "prompt": "为什么不能只根据测试集准确率选择模型？",
+        "answer": "如果反复根据同一个测试集调整模型，就会间接对测试集过拟合，使最终报告的性能估计偏乐观。\n\n应通过训练集与验证集（或交叉验证）完成模型选择，再使用独立测试集评估。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "results"
+      },
+      {
+        "id": "open-5",
+        "type": "open",
+        "prompt": "如果模型能够准确预测某个结果，是否说明它理解了结果产生的原因？",
+        "answer": "不一定。\n\n模型可能只学到了统计相关性，而没有识别真正的因果关系。可靠预测和因果解释是两个不同的问题。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "method"
+      }
+    ]
+  },
+  "charts": []
+}

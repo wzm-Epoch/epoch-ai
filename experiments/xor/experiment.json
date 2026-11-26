@@ -1,0 +1,29 @@
+{
+  "id": "xor",
+  "paperId": "issue-2",
+  "type": "teaching",
+  "title": "用 NumPy 实现反向传播",
+  "stack": "NumPy",
+  "goal": "手写两层网络的前向和反向传播，在 XOR 四个样本上比较预测与标签。",
+  "source": "教学代码内定义的 4 个 XOR 真值样本",
+  "datasetTerms": "四个布尔真值组合直接由脚本构造，无第三方数据文件。",
+  "config": "2→4→1，Sigmoid，半均方误差，学习率 1.0，20,000 次全批更新。",
+  "metrics": "训练损失、预测概率与类别",
+  "expected": "训练损失应下降，四个训练标签最终应得到正确分类。这四个样本用来检查表达能力和梯度实现。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "install": [
+    "python -m pip install -r experiments/xor/requirements.txt"
+  ],
+  "command": "python experiments/xor/run.py",
+  "sourceFile": "experiments/xor/run.py",
+  "requirementsFile": "experiments/xor/requirements.txt",
+  "run": {
+    "at": "2026-11-25T12:46:55.8730416+08:00",
+    "environment": "Windows · Python 3.13.9 · NumPy 2.5.5 · CPU",
+    "command": "python experiments/xor/run.py",
+    "config": "2→4→1，Sigmoid，半均方误差，学习率 1.0，20,000 次全批更新。",
+    "seconds": 1.6297776,
+    "output": "Epoch 0, Loss: 0.127838\nEpoch 2000, Loss: 0.101421\nEpoch 4000, Loss: 0.002600\nEpoch 6000, Loss: 0.000871\nEpoch 8000, Loss: 0.000502\nEpoch 10000, Loss: 0.000348\nEpoch 12000, Loss: 0.000265\nEpoch 14000, Loss: 0.000213\nEpoch 16000, Loss: 0.000177\nEpoch 18000, Loss: 0.000152\n\n预测概率：\n[[0.01870284]\n [0.98448171]\n [0.98441561]\n [0.01508073]]\n\n预测类别：\n[[0]\n [1]\n [1]\n [0]]\n\n真实标签：\n[[0]\n [1]\n [1]\n [0]]"
+  }
+}

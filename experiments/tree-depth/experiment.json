@@ -1,0 +1,31 @@
+{
+  "id": "tree-depth",
+  "paperId": "issue-1",
+  "type": "teaching",
+  "title": "决策树深度与泛化",
+  "stack": "scikit-learn",
+  "goal": "比较不同深度的决策树在训练集与独立测试集上的准确率。",
+  "source": "scikit-learn 随包提供的 Wisconsin Diagnostic Breast Cancer 数据集（569 × 30）",
+  "datasetUrl": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html",
+  "datasetTerms": "原始数据许可见 UCI 数据目录（CC BY 4.0）。数据随依赖获取，项目只分发教学代码。",
+  "termsUrl": "https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic",
+  "config": "分层 80/20 划分。最大深度比较 1、2、3、5、10 和不限深度。",
+  "metrics": "训练集和测试集准确率",
+  "expected": "训练准确率可随树的复杂度上升，测试准确率在本次固定划分下可能不单调。最终模型选择使用训练集内的验证。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "install": [
+    "python -m pip install -r experiments/tree-depth/requirements.txt"
+  ],
+  "command": "python experiments/tree-depth/run.py",
+  "sourceFile": "experiments/tree-depth/run.py",
+  "requirementsFile": "experiments/tree-depth/requirements.txt",
+  "run": {
+    "at": "2026-11-25T12:46:49.8822355+08:00",
+    "environment": "Windows · Python 3.13.9 · scikit-learn 1.9.1 · CPU",
+    "command": "python experiments/tree-depth/run.py",
+    "config": "分层 80/20 划分。最大深度比较 1、2、3、5、10 和不限深度。",
+    "seconds": 5.483969,
+    "output": "深度:    1 | 训练准确率: 0.923 | 测试准确率: 0.921\n深度:    2 | 训练准确率: 0.958 | 测试准确率: 0.895\n深度:    3 | 训练准确率: 0.976 | 测试准确率: 0.939\n深度:    5 | 训练准确率: 0.993 | 测试准确率: 0.921\n深度:   10 | 训练准确率: 1.000 | 测试准确率: 0.912\n深度: None | 训练准确率: 1.000 | 测试准确率: 0.912"
+  }
+}

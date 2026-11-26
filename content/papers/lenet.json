@@ -1,0 +1,113 @@
+{
+  "quiz": {
+    "id": "lenet-quiz",
+    "paperId": "issue-3",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "objective-1",
+        "type": "single",
+        "prompt": "单通道输入、6 个 5×5 卷积核且每核带一个偏置，参数量是多少？",
+        "options": [
+          {
+            "id": "a",
+            "label": "150"
+          },
+          {
+            "id": "b",
+            "label": "156"
+          },
+          {
+            "id": "c",
+            "label": "702"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "每个核有 25 个权重和 1 个偏置，合计 6 × 26 = 156。",
+        "sectionId": "method"
+      },
+      {
+        "id": "objective-2",
+        "type": "multiple",
+        "prompt": "哪些是原始 LeNet-5 的设计？",
+        "options": [
+          {
+            "id": "a",
+            "label": "带训练系数和偏置的平均式下采样"
+          },
+          {
+            "id": "b",
+            "label": "C3 部分连接"
+          },
+          {
+            "id": "c",
+            "label": "ReLU 与最大池化"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "论文图 2、第 II.B 节和表 I 描述原架构。现代教学模型使用 ReLU 与最大池化。",
+        "sectionId": "method"
+      },
+      {
+        "id": "open-1",
+        "type": "open",
+        "prompt": "局部连接与权重共享分别为 CNN 带来了什么？",
+        "answer": "局部连接让单位观察邻近像素。权重共享让同一卷积核扫描不同位置，减少参数，并检测同类局部模式。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "motivation"
+      },
+      {
+        "id": "open-2",
+        "type": "open",
+        "prompt": "对 32×32 输入做无填充、步幅为 1 的 5×5 互相关，空间输出是什么？再做一次 2×2、步幅 2 的下采样呢？",
+        "answer": "互相关后的每边是 32 − 5 + 1 = 28，下采样后每边为 14。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "method"
+      },
+      {
+        "id": "open-3",
+        "type": "open",
+        "prompt": "怎样设计简化 CNN 与 MLP 的对照？一次实验能支持什么结论？",
+        "answer": "固定数据划分、训练轮数和评估方式，并报告参数量与随机种子。一次实验说明该设置下的观察，多次种子与容量控制有助于区分结构和训练因素。",
+        "explanation": "对照参考答案，检查推理依据和适用条件。",
+        "sectionId": "python-practice"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "mnist-errors",
+      "title": "MNIST 测试错误率",
+      "summary": "LeNet-5 的测试错误率为 0.95%，使用人工变形训练样本时约 0.8%。图中的方法采用了不同训练或预处理设置。",
+      "xLabel": "分类方法",
+      "yLabel": "测试错误率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 III.C 节，图 9",
+      "data": [
+        {
+          "label": "线性分类器",
+          "value": 12
+        },
+        {
+          "label": "欧氏 k 近邻",
+          "value": 5
+        },
+        {
+          "label": "LeNet-5",
+          "value": 0.95
+        },
+        {
+          "label": "LeNet-5（扩充）",
+          "value": 0.8
+        }
+      ]
+    }
+  ]
+}

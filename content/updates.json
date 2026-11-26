@@ -1,0 +1,50 @@
+[
+  {
+    "id": "issue-1-v1",
+    "type": "publication",
+    "paperId": "issue-1",
+    "version": 1,
+    "at": "2026-11-25T12:49:00+08:00",
+    "summary": "迁入原稿与决策树练习，核对论文的经验总结和证据范围。"
+  },
+  {
+    "id": "issue-2-v1",
+    "type": "publication",
+    "paperId": "issue-2",
+    "version": 1,
+    "at": "2026-11-25T12:49:00+08:00",
+    "summary": "迁入原稿与 XOR 练习，按 Nature 原文核对对称检测和家谱实验。"
+  },
+  {
+    "id": "issue-3-v1",
+    "type": "publication",
+    "paperId": "issue-3",
+    "version": 1,
+    "at": "2026-11-25T12:49:00+08:00",
+    "summary": "迁入原稿，核对 LeNet-5 结构和图 9 数值，补齐学习安排与自测。"
+  },
+  {
+    "id": "issue-1-v2",
+    "type": "correction",
+    "paperId": "issue-1",
+    "version": 2,
+    "at": "2026-11-25T13:08:23+08:00",
+    "summary": "扩充十节导读，新增邮件分类、阈值和训练内验证练习。"
+  },
+  {
+    "id": "issue-2-v2",
+    "type": "correction",
+    "paperId": "issue-2",
+    "version": 2,
+    "at": "2026-11-25T13:08:23+08:00",
+    "summary": "扩充十节导读，新增 XOR、逐层梯度和有限差分检查。"
+  },
+  {
+    "id": "issue-3-v2",
+    "type": "correction",
+    "paperId": "issue-3",
+    "version": 2,
+    "at": "2026-11-25T13:08:23+08:00",
+    "summary": "扩充十节导读，新增卷积窗口、输出尺寸和共享权重演示。"
+  }
+]

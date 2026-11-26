@@ -1,0 +1,32 @@
+{
+  "id": "lenet-mnist",
+  "paperId": "issue-3",
+  "type": "teaching",
+  "title": "训练简化 LeNet 并比较 MLP",
+  "stack": "PyTorch",
+  "goal": "在相同的数据划分和训练预算下比较 CNN 与全连接网络。",
+  "source": "torchvision 下载的 MNIST 原始训练与测试分割",
+  "datasetUrl": "https://yann.lecun.com/exdb/mnist/",
+  "datasetTerms": "数据按 MNIST 来源条款获取。站点仅分发教学代码，未分发任何 MNIST 样本。",
+  "config": "CPU 快速版从原始两组数据分别抽取 4096 / 1024 张，使用相同采样和训练顺序。两模型均训练 2 轮，每批 128 张，Adam 学习率 0.001。去掉 --quick 可运行 3 轮完整版。",
+  "metrics": "训练交叉熵、测试准确率、可训练参数量",
+  "expected": "观察同一训练预算下两模型的损失和准确率，以及权重共享对参数量的影响。单次小样本结果受采样、初始化和实现影响。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "install": [
+    "python -m pip install -r experiments/lenet-mnist/requirements.txt --index-url https://download.pytorch.org/whl/cpu"
+  ],
+  "command": "python experiments/lenet-mnist/run.py --quick",
+  "sourceFile": "experiments/lenet-mnist/run.py",
+  "requirementsFile": "experiments/lenet-mnist/requirements.txt",
+  "fullCommand": "python experiments/lenet-mnist/run.py",
+  "fullStatus": "pending",
+  "run": {
+    "at": "2026-11-25T12:47:08.2715307+08:00",
+    "environment": "Windows · Python 3.13.9 · PyTorch 2.15.0+cpu · torchvision 0.29.2+cpu · CPU",
+    "command": "python experiments/lenet-mnist/run.py --quick",
+    "config": "CPU 快速版从原始两组数据分别抽取 4096 / 1024 张，使用相同采样和训练顺序。两模型均训练 2 轮，每批 128 张，Adam 学习率 0.001。去掉 --quick 可运行 3 轮完整版。",
+    "seconds": 11.8241808,
+    "output": "device=cpu seed=42 train=4096 test=1024 epochs=2\nmodel=LeNet\nepoch=1 train_loss=2.06934\nepoch=2 train_loss=0.84989\ntest_accuracy=0.820312 (840/1024) parameters=44426\nmodel=MLP\nepoch=1 train_loss=1.70944\nepoch=2 train_loss=0.65824\ntest_accuracy=0.879883 (901/1024) parameters=109386\nelapsed_seconds=4.04"
+  }
+}
