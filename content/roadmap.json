@@ -23,5 +23,14 @@
       "foundation-2"
     ],
     "goal": "追踪 LeNet-5 的张量形状，区分原始架构与现代教学实现。"
+  },
+  {
+    "id": "foundation-4",
+    "order": 4,
+    "paperId": "issue-4",
+    "prerequisiteIds": [
+      "foundation-3"
+    ],
+    "goal": "区分网络退化与过拟合，推导残差捷径，比较普通网络和残差网络的训练表现。"
   }
 ]

@@ -1,0 +1,32 @@
+{
+  "id": "resnet-mnist",
+  "paperId": "issue-4",
+  "type": "teaching",
+  "title": "在两个深度对照普通网络与残差网络",
+  "stack": "PyTorch",
+  "goal": "用相同的初始参数、批次顺序和训练预算，在每个深度比较有无恒等捷径。",
+  "source": "torchvision 获取的 MNIST 原始训练与测试分割",
+  "datasetUrl": "https://yann.lecun.com/exdb/mnist/",
+  "datasetTerms": "数据从 MNIST 来源获取，项目分发教学代码和实测指标。",
+  "config": "CPU 快速版固定抽取 2,048 张训练样本和 1,024 张测试样本，6 层与 18 层各比较一对模型。每个模型训练 2 轮，每批 128 张，SGD 学习率 0.01、动量 0.9。去掉 --quick 可用 10,000 张训练子集、完整测试集运行 5 轮。",
+  "metrics": "逐轮训练交叉熵、逐轮训练准确率、独立测试准确率、可训练参数量",
+  "expected": "先确认同一深度的两种模型参数量一致，再对照两轮训练损失和独立测试准确率。小样本单种子实验可展示差异，不能用来预测其他任务的结果。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "install": [
+    "python -m pip install -r experiments/resnet-mnist/requirements.txt --index-url https://download.pytorch.org/whl/cpu"
+  ],
+  "command": "python experiments/resnet-mnist/run.py --quick",
+  "sourceFile": "experiments/resnet-mnist/run.py",
+  "requirementsFile": "experiments/resnet-mnist/requirements.txt",
+  "fullCommand": "python experiments/resnet-mnist/run.py",
+  "fullStatus": "pending",
+  "run": {
+    "at": "2026-11-28T19:34:07.6911969+08:00",
+    "environment": "Windows · Python 3.13.9 · PyTorch 2.15.0+cpu · torchvision 0.29.2+cpu · CPU",
+    "command": "python experiments/resnet-mnist/run.py --quick",
+    "config": "CPU 快速版固定抽取 2,048 张训练样本和 1,024 张测试样本，6 层与 18 层各比较一对模型。每个模型训练 2 轮，每批 128 张，SGD 学习率 0.01、动量 0.9。去掉 --quick 可用 10,000 张训练子集、完整测试集运行 5 轮。",
+    "seconds": 18.3843967,
+    "output": "device=cpu seed=42 train=2048 test=1024 epochs=2\nmodel=plain weighted_layers=6\nepoch=1 train_loss=2.31180 train_accuracy=0.093750\nepoch=2 train_loss=2.22502 train_accuracy=0.206055\ntest_accuracy=0.158203 (162/1024) parameters=9690\nmodel=residual weighted_layers=6\nepoch=1 train_loss=2.32528 train_accuracy=0.151367\nepoch=2 train_loss=2.15079 train_accuracy=0.282715\ntest_accuracy=0.191406 (196/1024) parameters=9690\nmodel=plain weighted_layers=18\nepoch=1 train_loss=2.30292 train_accuracy=0.109863\nepoch=2 train_loss=2.15011 train_accuracy=0.213867\ntest_accuracy=0.114258 (117/1024) parameters=37722\nmodel=residual weighted_layers=18\nepoch=1 train_loss=2.27018 train_accuracy=0.237305\nepoch=2 train_loss=1.57552 train_accuracy=0.470703\ntest_accuracy=0.115234 (118/1024) parameters=37722\nelapsed_seconds=11.18"
+  }
+}

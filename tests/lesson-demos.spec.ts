@@ -33,3 +33,21 @@ test("三期六个交互演示可键盘操作、计算和重置", async ({ page 
   await expect(shape.getByText("156", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("ResNet 可直接打开，演示和实测记录正常", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect((await page.goto("/papers/resnet/"))?.status()).toBe(200);
+  const gradients = page.getByRole("region", { name: "多层梯度如何缩放" });
+  await expect(gradients.getByText("0.0625", { exact: true })).toBeVisible();
+  await gradients.getByRole("slider", { name: "层数" }).press("ArrowRight");
+  await expect(gradients.getByText("0.03125", { exact: true })).toBeVisible();
+  const mapping = page.getByRole("region", { name: "把预测拆成输入与修正量" });
+  await mapping.getByRole("slider", { name: "目标输出" }).press("ArrowRight");
+  await expect(mapping.locator("dd").nth(1)).toHaveText("3");
+  const comparison = page.getByRole("figure", { name: "普通网络与残差网络的 ImageNet 验证误差" });
+  await comparison.getByRole("button", { name: "查看交互图表" }).click();
+  await expect(comparison.locator(".recharts-surface").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/experiments/resnet-mnist/");
+  await expect(page.getByText(/test_accuracy=0\.115234 \(118\/1024\)/)).toBeVisible();
+});

@@ -121,4 +121,30 @@ export const lessonDemos = {
       ];
     },
   },
+  "gradient-depth": {
+    title: "多层梯度如何缩放",
+    description: "考虑一条标量梯度路径，各层的局部导数相同。将每层导数连乘，观察经过多层后梯度怎样变化。",
+    controls: [
+      { name: "层数", min: 1, max: 50, step: 1, initial: 4 },
+      { name: "每层局部导数", min: .1, max: 1.5, step: .1, initial: .5 },
+    ],
+    run(values) {
+      const [depth, derivative] = values;
+      const ratio = Number((derivative ** depth).toPrecision(6));
+      return [["乘积形式", derivative + " 的 " + depth + " 次方"], ["梯度缩放比", String(ratio)]];
+    },
+  },
+  "residual-mapping": {
+    title: "把预测拆成输入与修正量",
+    description: "指定原输入和相加处的目标值，计算残差分支要输出的修正量。",
+    controls: [
+      { name: "原始输入", min: 0, max: 20, step: 1, initial: 10 },
+      { name: "目标输出", min: 0, max: 20, step: 1, initial: 12 },
+    ],
+    run(values) {
+      const [input, target] = values;
+      const change = target - input;
+      return [["捷径分支 x", String(input)], ["残差 F(x)", String(change)], ["两路相加", String(input + change)]];
+    },
+  },
 };

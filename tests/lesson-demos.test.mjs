@@ -25,3 +25,10 @@ test("卷积窗口四个位置与输出尺寸和参数量与手算一致", () =>
   assert.deepEqual(outputs("convolution-shape", 32, 2, 2), ["16", "6 × 16 × 16", "1536", "156"]);
   assert.deepEqual(outputs("convolution-shape", 5, 3, 0), ["1", "6 × 1 × 1", "6", "156"]);
 });
+
+test("ResNet 演示正确计算梯度缩放和残差", () => {
+  assert.deepEqual(outputs("gradient-depth", 4, .5), ["0.5 的 4 次方", "0.0625"]);
+  assert.equal(outputs("gradient-depth", 4, 1.2).at(-1), "2.0736");
+  assert.deepEqual(outputs("residual-mapping", 10, 12), ["10", "2", "12"]);
+  assert.deepEqual(outputs("residual-mapping", 10, 7), ["10", "-3", "7"]);
+});

@@ -1,0 +1,142 @@
+{
+  "quiz": {
+    "id": "resnet-quiz",
+    "paperId": "issue-4",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "degradation",
+        "type": "single",
+        "prompt": "如果更深的普通神经网络同时出现训练误差和测试误差升高，原论文重点关注的是什么问题？",
+        "sectionId": "motivation",
+        "options": [
+          {
+            "id": "a",
+            "label": "训练数据过拟合"
+          },
+          {
+            "id": "b",
+            "label": "深层网络退化和优化困难"
+          },
+          {
+            "id": "c",
+            "label": "测试集标签定义变了"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "在论文的控制设置中，训练误差也升高，说明更深的普通网络连训练数据都更难拟合。典型过拟合通常表现为训练误差较低而独立数据误差较高。"
+      },
+      {
+        "id": "metrics",
+        "type": "multiple",
+        "prompt": "关于原文的错误率，下列哪些说法成立？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "25.03% 是表 2 中 34 层残差网络的验证集 Top-1 错误率。"
+          },
+          {
+            "id": "b",
+            "label": "3.57% 是比赛集成方案的测试集 Top-5 错误率。"
+          },
+          {
+            "id": "c",
+            "label": "21.43% 和 3.57% 可以直接用来比较同一模型在同一评估条件下的性能。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "两项结果使用不同数量的模型、不同数据分割和指标。"
+      },
+      {
+        "id": "identity",
+        "type": "open",
+        "prompt": "目标映射是 H(x)=x 时，残差分支需要学到什么？公式里省略了什么？",
+        "sectionId": "method",
+        "answer": "残差分支目标为 $F(x)=H(x)-x=0$。这讨论的是相加处的值。原始残差块在相加以后还有 ReLU，对完整块求导时应再乘对应的激活导数。",
+        "explanation": "自检要点包括零残差，以及区分相加结果和激活后的输出。"
+      },
+      {
+        "id": "projection",
+        "type": "open",
+        "prompt": "输入为 64×56×56，主分支输出 128×28×28。如何构造投影捷径？",
+        "sectionId": "method",
+        "answer": "可用输入通道数 64、输出通道数 128、核 1×1、步幅 2、无填充的卷积。两条分支空间尺寸均为 28×28，通道数均为 128，才可逐元素相加。",
+        "explanation": "同时检查通道数和两个空间轴。"
+      },
+      {
+        "id": "comparison",
+        "type": "open",
+        "prompt": "如何公平比较同深度的普通网络和残差网络？",
+        "sectionId": "python-practice",
+        "answer": "同一深度使用相同宽度、初始权重、训练/测试数据、批次顺序及优化预算，保持激活和归一化相同，仅切换恒等捷径。多种随机种子可以补充单次结果。",
+        "explanation": "说明哪些变量保持一致，分别报告优化和泛化指标。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "resnet-imagenet-comparison",
+      "title": "普通网络与残差网络的 ImageNet 验证误差",
+      "summary": "表 2 的 10-crop Top-1 验证错误率。深度由 18 增至 34 时，普通网络误差升高 0.60 个百分点，残差网络下降 2.85 个百分点。",
+      "xLabel": "网络",
+      "yLabel": "Top-1 验证错误率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.1 节，表 2",
+      "data": [
+        {
+          "label": "普通 18",
+          "value": 27.94
+        },
+        {
+          "label": "残差 18",
+          "value": 27.88
+        },
+        {
+          "label": "普通 34",
+          "value": 28.54
+        },
+        {
+          "label": "残差 34",
+          "value": 25.03
+        }
+      ]
+    },
+    {
+      "id": "resnet-imagenet-depth",
+      "title": "四种残差模型的 ImageNet 验证误差",
+      "summary": "表 3 的 10-crop Top-1 验证错误率。34 层为方案 A，其余为论文列出的投影方案 B，深层网络还改用瓶颈块。",
+      "xLabel": "模型",
+      "yLabel": "Top-1 验证错误率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.1 节，表 3",
+      "data": [
+        {
+          "label": "34 A",
+          "value": 25.03
+        },
+        {
+          "label": "50",
+          "value": 22.85
+        },
+        {
+          "label": "101",
+          "value": 21.75
+        },
+        {
+          "label": "152",
+          "value": 21.43
+        }
+      ]
+    }
+  ]
+}

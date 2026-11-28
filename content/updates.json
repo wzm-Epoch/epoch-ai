@@ -46,5 +46,13 @@
     "version": 2,
     "at": "2026-11-25T13:08:23+08:00",
     "summary": "扩充十节导读，新增卷积窗口、输出尺寸和共享权重演示。"
+  },
+  {
+    "id": "issue-4-v1",
+    "type": "publication",
+    "paperId": "issue-4",
+    "version": 1,
+    "at": "2026-11-28T19:35:55+08:00",
+    "summary": "新增 ResNet 论文研读，包含 150 分钟学习安排、两个交互演示、ImageNet 原文图表、四模型 MNIST 实验和自测。"
   }
 ]

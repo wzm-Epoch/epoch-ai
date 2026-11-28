@@ -1,6 +1,6 @@
 # EPOCH AI
 
-个人使用的中文 AI 论文研读站。可以按学习路线读三期论文、运行 Python 教学实验、自测并复习错题。论文正文和题组保存在项目文件中，学习档案保存在当前浏览器。
+个人使用的中文 AI 论文研读站。可以按学习路线读经典论文、运行 Python 教学实验、自测并复习错题。论文正文和题组保存在项目文件中，学习档案保存在当前浏览器。
 
 ## 在线阅读
 
@@ -38,9 +38,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe experiments/tree-depth/run.py
 .\.venv\Scripts\python.exe experiments/xor/run.py
 .\.venv\Scripts\python.exe experiments/lenet-mnist/run.py --quick
+.\.venv\Scripts\python.exe experiments/resnet-mnist/run.py --quick
 ```
 
-LeNet 首次运行下载 MNIST 到 `experiments/data/`。各期实测的环境、参数和逐行输出记录于对应的 `experiment.json`，并在实验详情显示。项目打包分发实验代码和依赖清单，论文原文及数据使用来源链接。
+LeNet 和 ResNet 首次运行下载 MNIST 到 `experiments/data/`。各期实测的环境、参数和逐行输出记录于对应的 `experiment.json`，并在实验详情显示。项目打包分发实验代码和依赖清单，论文原文及数据使用来源链接。
 
 ## 内容维护
 
