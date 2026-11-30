@@ -12,6 +12,9 @@ test("首次入口、筛选、三期直达、图表和 404", async ({ page }, te
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /读懂 AI/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "开始第 01 期" })).toHaveAttribute("href", "/papers/machine-learning/");
+  const reading = page.getByRole("region", { name: "论文研读" });
+  await expect(reading.getByRole("heading", { level: 3 })).toHaveText(pages.map(([, title]) => title));
+  await expect(reading.getByRole("link", { name: "浏览论文库" })).toHaveAttribute("href", "/papers/");
   await page.screenshot({ path: testInfo.outputPath("首页-桌面.png") });
   await page.getByRole("link", { name: "开始第 01 期" }).click();
   await expect(page.getByRole("heading", { name: pages[0][1], exact: true })).toBeVisible();

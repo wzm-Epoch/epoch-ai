@@ -17,7 +17,7 @@ export default function Home() {
   const allPapers = listPaperMetadata();
   const latestUpdate = updates.find((entry) => entry.type === "publication");
   const latest = allPapers.find((paper) => paper.paperId === latestUpdate?.paperId);
-  const cards = allPapers.slice(-3);
+  const cards = allPapers.slice(0, 3);
   return <>
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">

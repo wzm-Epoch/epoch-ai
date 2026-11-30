@@ -16,16 +16,27 @@ difficulty: 3
 minutes: 150
 studyMinutes: [20,25,30,20,40,15]
 status: "published"
-contentVersion: 2
+contentVersion: 6
 originalIssueDate: "2026-11-14"
 publishedAt: "2026-11-25T12:49:00+08:00"
-references: [{"refId":"primary","name":"作者公开稿","url":"https://leon.bottou.org/publications/pdf/ieee-1998.pdf","type":"paper"},{"refId":"publisher","name":"出版记录","url":"https://doi.org/10.1109/5.726791","type":"publisher"}]
+references: [{"refId":"primary","name":"作者公开稿","url":"https://leon.bottou.org/publications/pdf/ieee-1998.pdf","type":"paper"},{"refId":"publisher","name":"出版记录","url":"https://doi.org/10.1109/5.726791","type":"publisher"},{"refId":"chinese-reading-1","name":"Echo Blog · LeNet 第 I–II 节简体中文节译","url":"https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-1","type":"secondary"},{"refId":"chinese-reading-2","name":"Echo Blog · LeNet 第 III 节简体中文节译","url":"https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-2","type":"secondary"},{"refId":"chinese-reading-3","name":"Echo Blog · LeNet 第 IV 节简体中文节译","url":"https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-3","type":"secondary"},{"refId":"chinese-reading-4","name":"Echo Blog · LeNet 第 V–VI 节简体中文节译","url":"https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-4","type":"secondary"},{"refId":"chinese-reading-5","name":"Echo Blog · LeNet 第 VII 节简体中文节译","url":"https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-5","type":"secondary"},{"refId":"chinese-reading-6","name":"Echo Blog · LeNet 第 VIII–XI 节简体中文节译","url":"https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-6","type":"secondary"}]
 prerequisiteIds: ["issue-2"]
 experimentIds: ["lenet-mnist"]
 quizId: "lenet-quiz"
 ---
 
 ## 论文信息与原文
+
+**简体中文节译。** 以下链接均为 Echo Blog 的免费分篇译文，按原论文顺序排列。附录可查阅作者公开稿。
+
+- [引言与卷积网络（第 I–II 节）](https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-1)
+- [手写数字识别实验（第 III 节）](https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-2)
+- [多模块系统（第 IV 节）](https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-3)
+- [过分割与全局训练（第 V–VI 节）](https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-4)
+- [空间位移神经网络（第 VII 节）](https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-5)
+- [图变换网络与支票识别（第 VIII–XI 节）](https://houbb.github.io/2017/04/16/dl4j-doc-03-minist-lenet-5-paper-6)
+
+**第 II 节勘误。** 同系列首篇的 LeNet-5 结构段落有误。原论文第 II.B 节和图 2 给出的输入尺寸为 32×32，不计输入共 7 层。结构和公式可对照作者公开稿。
 
 <Citation refId="primary" locator="摘要，第 I 节" />
 

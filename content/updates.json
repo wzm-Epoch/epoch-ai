@@ -62,5 +62,69 @@
     "version": 1,
     "at": "2026-11-30T22:23:38+08:00",
     "summary": "新增 Transformer 论文研读、两个注意力演示、两张原文数据图、NumPy 因果掩码实验与六道自测。"
+  },
+  {
+    "id": "issue-5-v2",
+    "type": "correction",
+    "paperId": "issue-5",
+    "version": 2,
+    "at": "2026-11-30T22:48:50+08:00",
+    "summary": "补充基于 arXiv v7 的第三方中文论文全文译注入口。"
+  },
+  {
+    "id": "issue-1-v3",
+    "type": "correction",
+    "paperId": "issue-1",
+    "version": 3,
+    "at": "2026-11-30T23:01:28+08:00",
+    "summary": "新增刘知远所译《机器学习的那些事》的中文阅读入口。"
+  },
+  {
+    "id": "issue-2-v3",
+    "type": "correction",
+    "paperId": "issue-2",
+    "version": 3,
+    "at": "2026-11-30T23:01:28+08:00",
+    "summary": "新增反向传播推导和两项原文实验的中文阅读入口。"
+  },
+  {
+    "id": "issue-3-v3",
+    "type": "correction",
+    "paperId": "issue-3",
+    "version": 3,
+    "at": "2026-11-30T23:01:28+08:00",
+    "summary": "新增 LeNet 论文的分篇中文节译入口，并标明各链接的章节范围。"
+  },
+  {
+    "id": "issue-4-v2",
+    "type": "correction",
+    "paperId": "issue-4",
+    "version": 2,
+    "at": "2026-11-30T23:01:28+08:00",
+    "summary": "新增 ResNet 中文正文译文及附录阅读入口。"
+  },
+  {
+    "id": "issue-3-v4",
+    "type": "correction",
+    "paperId": "issue-3",
+    "version": 4,
+    "at": "2026-11-30T23:12:17+08:00",
+    "summary": "将 LeNet 第 I–XI 节入口统一为 Shaoe Chen 的免费中英对照系列。"
+  },
+  {
+    "id": "issue-3-v5",
+    "type": "correction",
+    "paperId": "issue-3",
+    "version": 5,
+    "at": "2026-11-30T23:15:28+08:00",
+    "summary": "将 LeNet 阅读入口改为免费的简体中文导读与分篇节译。"
+  },
+  {
+    "id": "issue-3-v6",
+    "type": "correction",
+    "paperId": "issue-3",
+    "version": 6,
+    "at": "2026-11-30T23:20:41+08:00",
+    "summary": "补齐 Echo Blog 同系列的 LeNet 第 I–II 节入口，并标注原论文中的输入尺寸与层数。"
   }
 ]
