@@ -37,6 +37,7 @@ python -m venv .venv
 
 .\.venv\Scripts\python.exe experiments/tree-depth/run.py
 .\.venv\Scripts\python.exe experiments/xor/run.py
+.\.venv\Scripts\python.exe experiments/transformer-attention/run.py
 .\.venv\Scripts\python.exe experiments/lenet-mnist/run.py --quick
 .\.venv\Scripts\python.exe experiments/resnet-mnist/run.py --quick
 ```

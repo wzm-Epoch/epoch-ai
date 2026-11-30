@@ -1,0 +1,187 @@
+{
+  "quiz": {
+    "id": "transformer-quiz",
+    "paperId": "issue-5",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "qkv-roles",
+        "type": "single",
+        "prompt": "固定 Q 和 K，只把第三个位置的 V 从 30 改成 300，会直接改变什么？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "注意力分数与权重"
+          },
+          {
+            "id": "b",
+            "label": "权重加权后的输出"
+          },
+          {
+            "id": "c",
+            "label": "查询的维度"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "QKᵀ 决定分数，softmax 决定权重。V 在最后一步参与加权求和。"
+      },
+      {
+        "id": "attention-inputs",
+        "type": "multiple",
+        "prompt": "原始 Transformer 的三类注意力中，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "编码器自注意力的 Q、K、V 来自同一条源序列的表示。"
+          },
+          {
+            "id": "b",
+            "label": "交叉注意力的 Q 由解码器提供，K、V 由编码器输出提供。"
+          },
+          {
+            "id": "c",
+            "label": "解码器自注意力允许每个位置查看未来目标位置。"
+          },
+          {
+            "id": "d",
+            "label": "训练时已知正确的目标序列，仍须使用因果掩码避免未来信息泄漏。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "d"
+        ],
+        "explanation": "交叉注意力跨越源序列与目标序列。解码器自注意力使用因果掩码，目标右移与掩码共同限制预测可用的信息。"
+      },
+      {
+        "id": "post-norm",
+        "type": "single",
+        "prompt": "原始 Transformer 的 Add & Norm 对输入 x 和子层输出做了什么？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "先对 x 归一化，再在子层外相加。"
+          },
+          {
+            "id": "b",
+            "label": "把两条路径逐元素相加，再对和做 LayerNorm。"
+          },
+          {
+            "id": "c",
+            "label": "沿序列方向拼接两条路径。"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "原论文第 3.1 节的式子为 LayerNorm(x + Sublayer(x))。训练时子层输出在相加前应用 dropout。"
+      },
+      {
+        "id": "read-bleu",
+        "type": "single",
+        "prompt": "原文表 2 的英德 big 得分为 28.4，表 3 的 16 头得分为 25.8。解读这两个数字时先检查什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "它们都是 BLEU，因此可以直接将差值归因于头数。"
+          },
+          {
+            "id": "b",
+            "label": "数据划分、模型配置和解码评估设置。"
+          },
+          {
+            "id": "c",
+            "label": "得分应该先换算成分类正确率。"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "表 2 比较 newstest2014 测试集，表 3 消融使用 newstest2013 开发集且没有检查点平均。差值混合了不同评估条件。"
+      },
+      {
+        "id": "attention-shapes",
+        "type": "open",
+        "prompt": "交叉注意力有 3 个目标位置、5 个源位置，单头键维度为 4、值维度为 6。分数矩阵和输出矩阵分别是什么形状？",
+        "sectionId": "method",
+        "answer": "$Q$ 为 $3\\times4$，$K$ 为 $5\\times4$，$V$ 为 $5\\times6$。因此 $QK^\\top$ 为 $3\\times5$，乘以 $V$ 后为 $3\\times6$。",
+        "explanation": "查询行数决定输出的序列长度，值向量维度决定输出的列数。"
+      },
+      {
+        "id": "future-value",
+        "type": "open",
+        "prompt": "试用讲义中的三位置例子解释，为什么只改第三个值时，第二个位置的无掩码输出变了，带掩码输出保持 16.697615？",
+        "sectionId": "python-practice",
+        "answer": "第二行的第三个无掩码权重约为 0.401112，所以变化约为 $270\\times0.401112=108.300265$（使用未四舍五入的权重）。因果掩码先把第三列的分数置为 $-\\infty$，该权重为零，输出不受修改影响。",
+        "explanation": "自检时核对掩码施加在 softmax 前，且每行可见位置的权重仍和为 1。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "transformer-en-de",
+      "title": "WMT 2014 英德翻译测试成绩",
+      "summary": "arXiv v7 表 2。ConvS2S 集成为选取的既有基线，Transformer big 比该基线高 2.04 BLEU。",
+      "xLabel": "模型",
+      "yLabel": "英德测试集",
+      "unit": "BLEU",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 6.1 节，表 2",
+      "data": [
+        {
+          "label": "ConvS2S 集成",
+          "value": 26.36
+        },
+        {
+          "label": "Transformer base",
+          "value": 27.3
+        },
+        {
+          "label": "Transformer big",
+          "value": 28.4
+        }
+      ]
+    },
+    {
+      "id": "transformer-heads",
+      "title": "注意力头数与英德开发集成绩",
+      "summary": "arXiv v7 表 3 的 (A) 组和 base 行。改变头数时，同步改变每头的键和值维度。8 头和 16 头得分均为 25.8。",
+      "xLabel": "头数",
+      "yLabel": "英德开发集",
+      "unit": "BLEU",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 6.2 节，表 3",
+      "data": [
+        {
+          "label": "1 头",
+          "value": 24.9
+        },
+        {
+          "label": "4 头",
+          "value": 25.5
+        },
+        {
+          "label": "8 头",
+          "value": 25.8
+        },
+        {
+          "label": "16 头",
+          "value": 25.8
+        },
+        {
+          "label": "32 头",
+          "value": 25.4
+        }
+      ]
+    }
+  ]
+}

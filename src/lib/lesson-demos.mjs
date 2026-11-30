@@ -1,6 +1,19 @@
 const percent = (part, total) => total ? (100 * part / total).toFixed(1) + "%" : "未定义";
 const decimal = (number) => number.toFixed(4);
 
+const attentionVectors = [[1, 0], [0, 1], [1, 1]];
+const attentionScores = (position) => {
+  const [x, y] = attentionVectors[position - 1];
+  return attentionVectors.map(([a, b]) => (x * a + y * b) / Math.sqrt(2));
+};
+const attentionWeights = (scores, visible = scores.length) => {
+  const exponentials = scores.map((score, index) => index < visible ? Math.exp(score) : 0);
+  const total = exponentials.reduce((sum, weight) => sum + weight, 0);
+  return exponentials.map((weight) => weight / total);
+};
+const attentionOutput = ([first, second, third], lastValue) => 10 * first + 20 * second + lastValue * third;
+const vectorText = (values) => values.map(decimal).join("，");
+
 const scoredCases = [
   { score: 95, positive: true }, { score: 86, positive: false },
   { score: 74, positive: true }, { score: 61, positive: false },
@@ -145,6 +158,43 @@ export const lessonDemos = {
       const [input, target] = values;
       const change = target - input;
       return [["捷径分支 x", String(input)], ["残差 F(x)", String(change)], ["两路相加", String(input + change)]];
+    },
+  },
+  "attention-qkv": {
+    title: "从 Q、K、V 手算一个输出",
+    description: "三行 Q 和 K 都是 (1,0)、(0,1)、(1,1)。值向量的前两行固定为 10 和 20。切换查询位置，再改第三个值，比较分数、权重和输出。",
+    controls: [
+      { name: "查询位置", min: 1, max: 3, step: 1, initial: 2 },
+      { name: "第三个值", min: 0, max: 300, step: 10, initial: 30 },
+    ],
+    run(values) {
+      const [position, lastValue] = values;
+      const scores = attentionScores(position);
+      const weights = attentionWeights(scores);
+      return [
+        ["缩放后的三个分数", vectorText(scores)],
+        ["三个注意力权重", vectorText(weights)],
+        ["加权输出", decimal(attentionOutput(weights, lastValue))],
+      ];
+    },
+  },
+  "attention-causal": {
+    title: "用因果掩码屏蔽未来位置",
+    description: "沿用同一组 Q、K、V，比较全可见与因果掩码。将第三个值提高到 300，依次查看第 1、2、3 个查询位置受到的影响。",
+    controls: [
+      { name: "查询位置", min: 1, max: 3, step: 1, initial: 2 },
+      { name: "第三个值", min: 0, max: 300, step: 10, initial: 30 },
+    ],
+    run(values) {
+      const [position, lastValue] = values;
+      const scores = attentionScores(position);
+      const unmasked = attentionWeights(scores);
+      const causal = attentionWeights(scores, position);
+      return [
+        ["因果掩码下的权重", vectorText(causal)],
+        ["全可见输出", decimal(attentionOutput(unmasked, lastValue))],
+        ["因果掩码输出", decimal(attentionOutput(causal, lastValue))],
+      ];
     },
   },
 };

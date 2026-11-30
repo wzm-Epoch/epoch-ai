@@ -51,3 +51,22 @@ test("ResNet 可直接打开，演示和实测记录正常", async ({ page }) =>
   await page.goto("/experiments/resnet-mnist/");
   await expect(page.getByText(/test_accuracy=0\.115234 \(118\/1024\)/)).toBeVisible();
 });
+
+
+test("Transformer 的未来值只改变可见它的输出", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect((await page.goto("/papers/transformer/#method"))?.status()).toBe(200);
+
+  const attention = page.getByRole("region", { name: "从 Q、K、V 手算一个输出" });
+  await expect(attention.getByText("22.0334", { exact: true })).toBeVisible();
+  await attention.getByRole("slider", { name: "第三个值" }).press("End");
+  await expect(attention.getByText("130.3336", { exact: true })).toBeVisible();
+  await expect(attention.getByText("0.1978，0.4011，0.4011", { exact: true })).toBeVisible();
+
+  const causal = page.getByRole("region", { name: "用因果掩码屏蔽未来位置" });
+  await causal.getByRole("slider", { name: "第三个值" }).press("End");
+  await expect(causal.locator("dd")).toHaveText(["0.3302，0.6698，0.0000", "130.3336", "16.6976"]);
+  await causal.getByRole("slider", { name: "查询位置" }).press("End");
+  await expect(causal.locator("dd").last()).toHaveText("158.4946");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

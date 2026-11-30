@@ -2,5 +2,6 @@
   "machine-learning": "机器学习",
   "deep-learning": "深度学习",
   "optimization": "优化方法",
-  "computer-vision": "计算机视觉"
+  "computer-vision": "计算机视觉",
+  "natural-language-processing": "自然语言处理"
 }

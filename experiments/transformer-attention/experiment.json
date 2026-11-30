@@ -1,0 +1,29 @@
+{
+  "id": "transformer-attention",
+  "paperId": "issue-5",
+  "type": "teaching",
+  "title": "手写注意力与因果掩码",
+  "stack": "NumPy",
+  "goal": "用同一组固定 Q、K、V 对照全可见和因果掩码，检验未来位置的值对当前输出的影响。",
+  "source": "脚本内构造的三个查询、键和值",
+  "datasetTerms": "自构教学向量。脚本无需下载数据或模型。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 0,
+  "config": "3 个位置，键与查询维度均为 2，值维度为 1。比较全可见和因果掩码两种情况，再把第三个值从 30 改为 300。",
+  "metrics": "逐行注意力权重、加权输出、修改第三个值前后的输出差",
+  "expected": "每行注意力权重和为 1。使用因果掩码时，前两个输出保持不变，第三个输出仍会变化。数据和计算固定，无随机步骤。",
+  "install": [
+    "python -m pip install -r experiments/transformer-attention/requirements.txt"
+  ],
+  "command": "python experiments/transformer-attention/run.py",
+  "sourceFile": "experiments/transformer-attention/run.py",
+  "requirementsFile": "experiments/transformer-attention/requirements.txt",
+  "run": {
+    "at": "2026-11-30T22:23:37.4958065+08:00",
+    "environment": "Windows · Python 3.13.9 · NumPy 2.5.5 · CPU",
+    "command": "python experiments/transformer-attention/run.py",
+    "config": "3 个位置，键与查询维度均为 2，值维度为 1。比较全可见和因果掩码两种情况，再把第三个值从 30 改为 300。",
+    "seconds": 0.7061127,
+    "output": "Unmasked weights:\n[[0.401112 0.197776 0.401112]\n [0.197776 0.401112 0.401112]\n [0.248255 0.248255 0.503490]]\nCausal weights:\n[[1.000000 0.000000 0.000000]\n [0.330238 0.669762 0.000000]\n [0.248255 0.248255 0.503490]]\nUnmasked outputs: [20.000000 22.033363 22.552348]\nCausal outputs: [10.000000 16.697615 22.552348]\nUnmasked output change: [108.300265 108.300265 135.942258]\nCausal output change: [  0.000000   0.000000 135.942258]\nAll attention checks passed."
+  }
+}

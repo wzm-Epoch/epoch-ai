@@ -32,5 +32,14 @@
       "foundation-3"
     ],
     "goal": "区分网络退化与过拟合，推导残差捷径，比较普通网络和残差网络的训练表现。"
+  },
+  {
+    "id": "foundation-5",
+    "order": 5,
+    "paperId": "issue-5",
+    "prerequisiteIds": [
+      "foundation-4"
+    ],
+    "goal": "手算 Q、K、V 和因果掩码，区分三类注意力，并解释原始 Transformer 的 Add & Norm。"
   }
 ]
