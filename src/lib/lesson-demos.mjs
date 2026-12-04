@@ -197,4 +197,36 @@ export const lessonDemos = {
       ];
     },
   },
+  "gpt1-next-token": {
+    title: "移动下一词元预测位置",
+    description: "把教学序列「我｜想｜学｜机器｜学习」向前错开一个位置构造标签。移动预测位置，核对可见前缀和正确标签。",
+    controls: [{ name: "预测位置", min: 1, max: 4, step: 1, initial: 2 }],
+    run(values) {
+      const [position] = values;
+      const tokens = ["我", "想", "学", "机器", "学习"];
+      return [
+        ["可见输入", tokens.slice(0, position).join("｜")],
+        ["当前输入词元", tokens[position - 1]],
+        ["真实下一词元", tokens[position]],
+      ];
+    },
+  },
+  "gpt1-auxiliary-loss": {
+    title: "改变微调时的辅助损失权重",
+    description: "将语言模型分给正确下一词元的概率固定为 0.5。调整分类的正确类别概率和语言模型权重，观察联合损失。",
+    controls: [
+      { name: "正确类别概率百分比", min: 20, max: 100, step: 5, initial: 80 },
+      { name: "语言模型权重", min: 0, max: 1, step: .1, initial: .5 },
+    ],
+    run(values) {
+      const [probability, weight] = values;
+      const taskLoss = -Math.log(probability / 100);
+      const auxiliaryLoss = weight * -Math.log(.5);
+      return [
+        ["分类损失", decimal(taskLoss)],
+        ["加权语言模型损失", decimal(auxiliaryLoss)],
+        ["联合损失", decimal(taskLoss + auxiliaryLoss)],
+      ];
+    },
+  },
 };

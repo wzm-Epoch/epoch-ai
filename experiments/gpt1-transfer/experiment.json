@@ -1,0 +1,29 @@
+{
+  "id": "gpt1-transfer",
+  "paperId": "issue-6",
+  "type": "teaching",
+  "title": "用小因果模型对比预训练与从头训练",
+  "stack": "PyTorch",
+  "goal": "验证因果掩码，并在固定分类标签预算下比较两种初始化经过相同监督训练后的表现。",
+  "source": "脚本生成的合成序列，每条序列围绕一个潜在词元组生成。",
+  "datasetTerms": "数据由脚本即时生成，无需下载语料或模型权重。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "单层、双头、宽 24 的因果 Transformer，词元 0–7，按两组词元生成互不重复的九词元序列。每个种子使用 1,024 条预训练序列、48 条有标签分类训练序列和 512 条测试序列。预训练 8 轮，每批 64 条。两组分类训练各 4 轮，每批 16 条，AdamW 学习率为 0.003。种子为 17、42、73。",
+  "metrics": "每个种子的首轮及末轮语言模型训练交叉熵、两组独立分类测试正确数、三次等权平均准确率。",
+  "expected": "检查未来词元干预不会改变过去位置的表示，再比较两组的准确率。观察局限于共享词元分布的教学任务和本实验的训练预算。",
+  "install": [
+    "python -m pip install -r experiments/gpt1-transfer/requirements.txt --index-url https://download.pytorch.org/whl/cpu"
+  ],
+  "command": "python experiments/gpt1-transfer/run.py",
+  "sourceFile": "experiments/gpt1-transfer/run.py",
+  "requirementsFile": "experiments/gpt1-transfer/requirements.txt",
+  "run": {
+    "at": "2026-12-04T23:02:59.9210805+08:00",
+    "environment": "Windows · Python 3.13.9 · PyTorch 2.15.0+cpu · CPU 单线程",
+    "command": "python experiments/gpt1-transfer/run.py",
+    "config": "单层、双头、宽 24 的因果 Transformer，词元 0–7，按两组词元生成互不重复的九词元序列。每个种子使用 1,024 条预训练序列、48 条有标签分类训练序列和 512 条测试序列。预训练 8 轮，每批 64 条。两组分类训练各 4 轮，每批 16 条，AdamW 学习率为 0.003。种子为 17、42、73。",
+    "seconds": 12.872797,
+    "output": "PyTorch 2.15.0+cpu，CPU 单线程\n每种种子：预训练 1024 条，分类训练 48 条，独立分类测试 512 条\n种子 17｜语言模型训练损失 2.1272 → 1.9402｜预训练后微调 451/512｜从头训练 421/512\n种子 42｜语言模型训练损失 2.0957 → 1.9332｜预训练后微调 460/512｜从头训练 445/512\n种子 73｜语言模型训练损失 2.0748 → 1.9365｜预训练后微调 484/512｜从头训练 450/512\n三次等权平均｜预训练后微调 90.82%｜从头训练 85.68%\n因果掩码检查通过：修改最后一个词元，前面位置的表示保持不变。"
+  }
+}

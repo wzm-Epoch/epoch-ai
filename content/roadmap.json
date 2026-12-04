@@ -41,5 +41,14 @@
       "foundation-4"
     ],
     "goal": "手算 Q、K、V 和因果掩码，区分三类注意力，并解释原始 Transformer 的 Add & Norm。"
+  },
+  {
+    "id": "foundation-6",
+    "order": 6,
+    "paperId": "issue-6",
+    "prerequisiteIds": [
+      "foundation-5"
+    ],
+    "goal": "解释因果语言建模，手算下一词元标签，对照预训练与从头训练的分类结果。"
   }
 ]

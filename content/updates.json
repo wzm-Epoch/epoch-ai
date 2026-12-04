@@ -126,5 +126,13 @@
     "version": 6,
     "at": "2026-11-30T23:20:41+08:00",
     "summary": "补齐 Echo Blog 同系列的 LeNet 第 I–II 节入口，并标注原论文中的输入尺寸与层数。"
+  },
+  {
+    "id": "issue-6-v1",
+    "type": "publication",
+    "paperId": "issue-6",
+    "version": 1,
+    "at": "2026-12-04T23:06:22+08:00",
+    "summary": "新增 GPT-1 论文研读、简体中文对照译文入口、两个演示、原文图表和三种子 CPU 实验。"
   }
 ]

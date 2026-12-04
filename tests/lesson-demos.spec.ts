@@ -70,3 +70,24 @@ test("Transformer 的未来值只改变可见它的输出", async ({ page }) => 
   await expect(causal.locator("dd").last()).toHaveText("158.4946");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+
+test("GPT-1 用当前位置预测下一词元，辅助损失可独立调整", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect((await page.goto("/papers/gpt-1/#method"))?.status()).toBe(200);
+  await expect(page.getByRole("link", { name: "阅读论文中文对照版" })).toHaveAttribute("href", "https://agidaily.cc/papers/gpt-1");
+
+  const shift = page.getByRole("region", { name: "移动下一词元预测位置" });
+  await expect(shift.locator("dd")).toHaveText(["我｜想", "想", "学"]);
+  await shift.getByRole("slider", { name: "预测位置" }).press("ArrowRight");
+  await expect(shift.locator("dd")).toHaveText(["我｜想｜学", "学", "机器"]);
+
+  const loss = page.getByRole("region", { name: "改变微调时的辅助损失权重" });
+  await expect(loss.locator("dd")).toHaveText(["0.2231", "0.3466", "0.5697"]);
+  await loss.getByRole("slider", { name: "语言模型权重" }).press("Home");
+  await expect(loss.locator("dd")).toHaveText(["0.2231", "0.0000", "0.2231"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.goto("/experiments/gpt1-transfer/");
+  await expect(page.getByText(/三次等权平均.*90\.82%/)).toBeVisible();
+});

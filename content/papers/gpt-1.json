@@ -1,0 +1,183 @@
+{
+  "quiz": {
+    "id": "gpt-1-quiz",
+    "paperId": "issue-6",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "next-token",
+        "type": "single",
+        "prompt": "教学序列为「我｜想｜学｜机器｜学习」，第 3 个输入位置预测哪一个词元？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "「学」，因为它位于第 3 位。"
+          },
+          {
+            "id": "b",
+            "label": "「机器」，因为它是「我｜想｜学」之后的真实词元。"
+          },
+          {
+            "id": "c",
+            "label": "「学习」，因为训练使用整段数据。"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "第 3 个位置可读「我｜想｜学」，监督目标向前对齐一个位置，因此标签是原序列第 4 个词元。"
+      },
+      {
+        "id": "training-stages",
+        "type": "multiple",
+        "prompt": "关于原论文的预训练与有监督微调，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "预训练使用词元序列构造下一个词元目标。"
+          },
+          {
+            "id": "b",
+            "label": "分类从末尾提取标记的表示接线性分类头。"
+          },
+          {
+            "id": "c",
+            "label": "微调阶段可以把语言模型目标作为辅助项。"
+          },
+          {
+            "id": "d",
+            "label": "正式的下游微调必须冻结 Transformer 的所有层。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "作者使用预训练参数初始化模型；有监督微调更新模型，并在论文的完整方法中联合语言模型目标。"
+      },
+      {
+        "id": "paired-input",
+        "type": "single",
+        "prompt": "GPT-1 如何处理没有天然顺序的句对相似度？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "只按原始顺序输入，把末尾的两个 token 拼接。"
+          },
+          {
+            "id": "b",
+            "label": "分别编码 A→B 与 B→A，把两个末位置表示逐元素相加，再接线性层。"
+          },
+          {
+            "id": "c",
+            "label": "使用编码器—解码器交叉注意力计算两段的注意力矩阵。"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "交换输入只会交换相加的两个向量，数学上得到相同的和。自然语言推断具有前提和假设的方向，处理方式不同。"
+      },
+      {
+        "id": "ablation",
+        "type": "single",
+        "prompt": "表 5 中完整模型 74.7，取消预训练 59.9，取消辅助语言模型目标 75.0。哪条解读正确？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "完整模型的平均分比从头训练高 14.8 分，辅助项的同表平均分低于无辅助项模型 0.3 分。"
+          },
+          {
+            "id": "b",
+            "label": "辅助语言建模提高了表中每项任务的表现。"
+          },
+          {
+            "id": "c",
+            "label": "74.7 是表 4 的 GLUE 综合分。"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "这些是表 5 中八列指标的非加权平均，辅助项的影响依任务而异。表 4 的 GLUE 值另报 72.8。"
+      },
+      {
+        "id": "design-comparison",
+        "type": "open",
+        "prompt": "如何检验预训练对分类的影响？哪些条件要控制，预训练组还多付了什么成本？",
+        "sectionId": "python-practice",
+        "answer": "两组复制同一初始网络与分类头，共用相同标签样本、批次顺序、优化器超参数、训练轮数和测试集。预训练组额外使用无标签序列和更新步数，因此比较的是固定标签预算下的迁移收益。",
+        "explanation": "同时写出配对条件、无标签数据与预训练计算的额外成本。"
+      },
+      {
+        "id": "causal-bert",
+        "type": "open",
+        "prompt": "若要根据「今天〈空缺〉很好」恢复空缺词，GPT-1 的普通下一词元预测和下期的双向填空有什么不同？",
+        "sectionId": "roadmap-links",
+        "answer": "按从左到右的下一词元目标，预测空缺时只有左侧「今天」可用。双向掩码预测可以把空缺两侧「今天」与「很好」都纳入上下文，再预测被遮住的词元。",
+        "explanation": "区分数据目标和上下文可见范围。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "gpt1-race",
+      "title": "RACE 整体问答准确率",
+      "summary": "论文表 3 的 RACE 整体列。微调后的 GPT-1 为 59.0%，比表中最高的其余方法高 5.7 个百分点。括号里的 9x 表示九模型集成。",
+      "xLabel": "方法",
+      "yLabel": "RACE 整体准确率",
+      "unit": "%",
+      "locator": "第 4.2 节，表 3",
+      "data": [
+        {
+          "label": "Dynamic Fusion Net（9x）",
+          "value": 51.2
+        },
+        {
+          "label": "BiAttention MRU（9x）",
+          "value": 53.3
+        },
+        {
+          "label": "GPT-1 微调",
+          "value": 59
+        }
+      ],
+      "kind": "paper",
+      "refId": "primary"
+    },
+    {
+      "id": "gpt1-ablation",
+      "title": "预训练与辅助目标的消融结果",
+      "summary": "论文表 5 给出不同条件下的非加权平均分，混合了不同任务指标，单位为分。取消预训练下降 14.8 分，取消辅助目标则升高 0.3 分。",
+      "xLabel": "设置",
+      "yLabel": "表 5 平均分",
+      "unit": "分",
+      "locator": "第 5 节，表 5",
+      "data": [
+        {
+          "label": "完整版",
+          "value": 74.7
+        },
+        {
+          "label": "取消预训练",
+          "value": 59.9
+        },
+        {
+          "label": "取消辅助语言模型目标",
+          "value": 75
+        },
+        {
+          "label": "换成 LSTM",
+          "value": 69.1
+        }
+      ],
+      "kind": "paper",
+      "refId": "primary"
+    }
+  ]
+}
