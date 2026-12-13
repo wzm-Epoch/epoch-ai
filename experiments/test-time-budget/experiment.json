@@ -1,0 +1,29 @@
+{
+  "id": "test-time-budget",
+  "paperId": "issue-29",
+  "type": "teaching",
+  "title": "比较相同总预算下的易题与难题分配",
+  "stack": "Python 标准库",
+  "goal": "对同一批固定候选按得分择优，核对生成成本与准确率。",
+  "source": "依据 Snell 等计算预算和题目难度分析，采用本期合成样本和预设验证分。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "两道易题、两道难题。每个候选计 20 教学词元，总额固定为 160。比较均匀、倾向难题和倾向易题。",
+  "metrics": "每题候选数，验证分，获选答案，准确率，总生成预算。",
+  "expected": "三种预算相等，均匀、倾向难题、倾向易题分别答对 3、4、2 道。",
+  "install": [
+    "python -m pip install -r experiments/test-time-budget/requirements.txt"
+  ],
+  "command": "python experiments/test-time-budget/run.py",
+  "sourceFile": "experiments/test-time-budget/run.py",
+  "requirementsFile": "experiments/test-time-budget/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:21.8874341+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/test-time-budget/run.py",
+    "config": "两道易题、两道难题。每个候选计 20 教学词元，总额固定为 160。比较均匀、倾向难题和倾向易题。",
+    "seconds": 0.1067841,
+    "output": "Python 3.13.9｜标准库｜每个样本计 20 教学词元\n均匀分配｜易题 1｜候选 2｜选 3（验证分 0.80）｜标准答案 3\n均匀分配｜易题 2｜候选 2｜选 4（验证分 0.75）｜标准答案 4\n均匀分配｜难题 1｜候选 2｜选 6（验证分 0.61）｜标准答案 5\n均匀分配｜难题 2｜候选 2｜选 6（验证分 0.82）｜标准答案 6\n均匀分配｜准确率 3/4｜生成预算 160 教学词元\n倾向难题｜易题 1｜候选 1｜选 3（验证分 0.80）｜标准答案 3\n倾向难题｜易题 2｜候选 1｜选 4（验证分 0.75）｜标准答案 4\n倾向难题｜难题 1｜候选 3｜选 5（验证分 0.88）｜标准答案 5\n倾向难题｜难题 2｜候选 3｜选 6（验证分 0.82）｜标准答案 6\n倾向难题｜准确率 4/4｜生成预算 160 教学词元\n倾向易题｜易题 1｜候选 3｜选 3（验证分 0.80）｜标准答案 3\n倾向易题｜易题 2｜候选 3｜选 4（验证分 0.75）｜标准答案 4\n倾向易题｜难题 1｜候选 1｜选 4（验证分 0.55）｜标准答案 5\n倾向易题｜难题 2｜候选 1｜选 7（验证分 0.57）｜标准答案 6\n倾向易题｜准确率 2/4｜生成预算 160 教学词元"
+  }
+}

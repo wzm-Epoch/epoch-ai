@@ -1,0 +1,29 @@
+{
+  "id": "bert-masked-context",
+  "paperId": "issue-7",
+  "type": "teaching",
+  "title": "双向注意力能否利用右侧填空线索？",
+  "stack": "PyTorch",
+  "goal": "在同一个遮盖任务上比较双向和因果注意力，并检验翻转右侧线索后遮盖位置的预测是否改变。",
+  "source": "脚本生成的二值异或序列。四个噪声词元与左侧线索共同定义分组，每组附带两种右侧线索。",
+  "datasetTerms": "数据在运行时生成，无需下载语料或模型权重。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "单层、双头、宽 24 的 Transformer 编码层。七词元序列的第 2、6 位给出二进制线索，第 4 位固定遮盖。配对分组后，每种子使用 1,024 条训练样本、512 条独立测试样本。两组共用参数初值、批次顺序、AdamW 学习率 0.003、批大小 64 和 12 轮训练，区别在注意力掩码。种子为 17、42、73。",
+  "metrics": "各模型的测试正确数，翻转右侧线索后预测改变的样本数，以及三种子的等权平均准确率。",
+  "expected": "因果模型无法使用右侧线索，每个测试对恰好答对一条。双向模型可读取两条线索，能否达到较高准确率取决于它是否学会异或规则。",
+  "install": [
+    "python -m pip install -r experiments/bert-masked-context/requirements.txt --index-url https://download.pytorch.org/whl/cpu"
+  ],
+  "command": "python experiments/bert-masked-context/run.py",
+  "sourceFile": "experiments/bert-masked-context/run.py",
+  "requirementsFile": "experiments/bert-masked-context/requirements.txt",
+  "run": {
+    "at": "2026-12-04T23:19:08.2464708+08:00",
+    "environment": "Windows · Python 3.13.9 · PyTorch 2.15.0+cpu · CPU 单线程",
+    "command": "python experiments/bert-masked-context/run.py",
+    "config": "单层、双头、宽 24 的 Transformer 编码层。七词元序列的第 2、6 位给出二进制线索，第 4 位固定遮盖。配对分组后，每种子使用 1,024 条训练样本、512 条独立测试样本。两组共用参数初值、批次顺序、AdamW 学习率 0.003、批大小 64 和 12 轮训练，区别在注意力掩码。种子为 17、42、73。",
+    "seconds": 14.4120727,
+    "output": "PyTorch 2.15.0+cpu，CPU 单线程\n每种子：训练 1024 条，独立配对测试 512 条，训练 12 轮\n种子 17｜双向 256/512｜因果 256/512｜翻转右侧线索后预测改变：双向 0，因果 0\n种子 42｜双向 512/512｜因果 256/512｜翻转右侧线索后预测改变：双向 512，因果 0\n种子 73｜双向 512/512｜因果 256/512｜翻转右侧线索后预测改变：双向 512，因果 0\n三次等权平均｜双向 83.33%｜因果 50.00%\n因果检查通过：翻转右侧线索，遮盖位置的两个输出分数在容差内保持不变。"
+  }
+}

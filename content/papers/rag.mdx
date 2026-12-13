@@ -1,0 +1,163 @@
+---
+schemaVersion: 1
+paperId: "issue-13"
+slug: "rag"
+issueNumber: 13
+title: "RAG 与检索增强生成"
+englishTitle: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
+authors: ["Patrick Lewis", "Ethan Perez", "Aleksandra Piktus", "Fabio Petroni", "Vladimir Karpukhin", "Naman Goyal", "Heinrich Küttler", "Mike Lewis", "Wen-tau Yih", "Tim Rocktäschel", "Sebastian Riedel", "Douwe Kiela"]
+year: 2020
+venue: "NeurIPS 2020"
+sourceUrl: "https://arxiv.org/html/2005.11401"
+summary: "用同一条公告查询换三种证据，手算 RAG-Sequence 与 RAG-Token，再分别测量检索命中率与答案正确率。"
+topicIds: ["deep-learning", "natural-language-processing"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-11T18:23:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "Lewis 等 · RAG 作者原文", url: "https://arxiv.org/html/2005.11401", type: "paper" }
+  - { refId: "proceedings", name: "NeurIPS 2020 · 正式会议论文入口", url: "https://papers.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html", type: "publisher" }
+  - { refId: "chinese", name: "AI Agent 学习笔记 · 简体中文论文导读", url: "https://skyao.net/learning-ai-agent/timeline/before2022/rag/paper/", type: "secondary" }
+prerequisiteIds: ["issue-9"]
+experimentIds: ["rag-evidence-check"]
+quizId: "rag-quiz"
+---
+
+## 论文信息与原文
+
+Lewis 等人在 NeurIPS 2020 提出将检索器和生成器结合的 RAG。先看图 1，沿着查询找到外部文档索引、检索到的段落，以及生成器如何利用它们。读第 2 节时关注一个具体差别：文档变量是由整个回答共享，还是在每个词元位置按候选文档加权。
+
+[阅读简体中文导读](https://skyao.net/learning-ai-agent/timeline/before2022/rag/paper/) · [查看 NeurIPS 论文入口](https://papers.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html)
+
+<Citation refId="primary" locator="摘要、图 1、第 2 节" />
+
+## 前置知识
+
+- **给模型的上下文。** 回看[第 09 期 · GPT-3](/papers/gpt-3/#method)。少样本示例展示任务如何作答，检索到的公告则为当前问题提供具体事实。
+- **向量检索。** 两个编码器可分别把查询 $x$ 与段落 $z$ 映射成向量。给查询向量与段落向量做内积，再返回排名靠前的 $k$ 个候选。
+- **条件概率。** 完整文本的生成概率可以拆为逐词元条件概率的乘积。另一项运算是对候选文档按权重求和。两项运算的次序决定文档怎样影响最终概率。
+
+## 研究动机
+
+延续前几期的研讨会例子。问「研讨会在哪里举行？」时，现行公告 S02 写的是三楼，已过期的 S01 写的是二楼。模型只看到问题时缺少本次地点。检索给它机会获得现行资料，也可能把措辞相似的旧公告送进上下文。这里可以分别检查拿到了什么文档、系统用了哪一份、最终答案是否正确。
+
+滑动证据档位，只改变提供给阅读器的公告。观察旧公告能否支持一个已经过时的回答。空证据档的弃答是教学阅读器的明确规则。
+
+<LessonDemo id="rag-notice-evidence" />
+
+<Citation refId="primary" locator="第 1 节，参数记忆与外部索引" />
+
+## 核心方法与公式
+
+### 4.1 检索候选，再对查询和文档条件化
+
+原论文用 DPR 的双编码器。设查询编码为 $q(x)$，文档编码为 $d(z)$。检索概率满足
+
+$$
+p_\eta(z\mid x)\propto \exp\big(q(x)^\mathsf{T}d(z)\big).
+$$
+
+论文将 2018 年 12 月的维基百科快照切成互不重叠的 100 词段落，共约 2,100 万个，并为段落向量建立索引。查询时按内积分数近似查找 Top-$k$。生成器使用 BART-large，将查询与每个候选段落分别拼接，计算给定文档时的生成概率。
+
+<Citation refId="primary" locator="第 2.2–2.3 节、第 3 节" />
+
+### 4.2 两种文档边际化
+
+设 $Z_k(x)$ 是一次检索得到的候选集合，$y_i$ 是第 $i$ 个目标词元，$y_{<i}$ 是它的回答前缀。RAG-Sequence 先在各文档内计算整条序列的概率，再按文档权重求和：
+
+$$
+p_{\mathrm{Seq}}(y\mid x)\approx
+\sum_{z\in Z_k(x)}p_\eta(z\mid x)
+\prod_i p_\theta(y_i\mid x,z,y_{<i}).
+$$
+
+RAG-Token 在每个词元位置对同一批候选文档求加权和，再把各位置的结果相乘：
+
+$$
+p_{\mathrm{Tok}}(y\mid x)\approx
+\prod_i\sum_{z\in Z_k(x)}p_\eta(z\mid x)
+p_\theta(y_i\mid x,z,y_{<i}).
+$$
+
+在第二种公式中，各位置的文档变量可以取不同值。候选集合仍来自对输入 $x$ 的一次检索。假设两份文档各占一半权重，对两个目标词元的条件概率分别是 $(0.9,0.1)$ 与 $(0.1,0.9)$，则 Sequence 为 $0.09$，Token 为 $0.25$。将一份文档的权重调到 100%，两式就都只剩这份文档的概率乘积。
+
+<LessonDemo id="rag-document-mixture" />
+
+<Citation refId="primary" locator="第 2.1 节，两种 RAG 模型" />
+
+### 4.3 问答标签也能训练检索
+
+论文用目标答案的负对数边际似然联合微调查询编码器和 BART 生成器。文档编码器及索引保持固定。某条训练记录给出问题和目标答案，候选文档的关联可由这个训练目标学习。如今常见的教学原型可以独立检索，再把若干文本放进生成提示。下方实验进一步把生成器换成固定规则阅读器，便于单独观察索引与排序的变化。
+
+<Citation refId="primary" locator="第 2.4–2.5 节" />
+
+## 实验与结果
+
+### 5.1 开放域问答看最终答案
+
+原论文表 1 中，Natural Questions 测试集的答案完全匹配分数，闭卷 T5-11B + SSM 为 36.6，DPR 抽取式问答为 41.5，RAG-Token 为 44.1，RAG-Sequence 为 44.5。表中还报告 WebQuestions 上 Token 为 45.5、Sequence 为 45.2。比较两种边际化时，要把数据集和答案指标一起写明。
+
+<PaperChart id="rag-nq" />
+
+<Citation refId="primary" locator="第 4.1 节，表 1" />
+
+### 5.2 FEVER 看预测标签
+
+表 2 的 FEVER 三分类要求对声明预测支持、反驳或信息不足。未给模型金标准证据时，BART 的标签准确率为 64.0%，RAG-Token 为 72.5%。论文对三分类标签使用单词元输出，在这个设置里，两个 RAG 公式等价。表中 72.5% 衡量标签正确的比例。证据检索另按与标注证据的重合情况来评估。
+
+<PaperChart id="rag-fever" />
+
+<Citation refId="primary" locator="第 3 节和第 4.3 节，表 2" />
+
+## 局限
+
+- **索引有版本范围。** 历史资料可能仍匹配查询用词。以现行通知为准时，记录生效状态和来源，再决定哪些资料进入候选。
+- **找到文档和用对文档各有一步。** 正确段落进入 Top-$k$ 后，读者仍可能优先使用排得更高的旧资料。引用能与旧公告一致，答案仍可能不符合当前事实。
+- **空证据时的行为取决于系统。** 教学阅读器明确选择弃答。论文的概率模型根据当前条件生成文本，部署时的弃答策略需要另行设计和检验。
+
+<Citation refId="primary" locator="第 4.3 节和第 4.5 节，证据评价与索引更换" />
+
+## 学习路线联系
+
+1. 回到[第 09 期 · GPT-3](/papers/gpt-3/#method)，为问题放入两条示例，再另放一份现行公告，分别标注任务示例与本题证据。
+2. 将[第 12 期 · LoRA](/papers/lora/#method)的可训练权重和本期的可更新索引画在同一张图里。用公告地点变更说明哪部分提供新事实。
+3. 下一期读 FlashAttention。继续关注较多证据使输入增长时，Transformer 内部怎样计算注意力。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 看摘要和图 1 | 标出检索、索引与生成器 |
+| 15–35 分钟 | 对照三种公告证据 | 写出答案、出处与版本 |
+| 35–75 分钟 | 精读第 2 节和两个演示 | 用同一组概率手算两种边际化 |
+| 75–100 分钟 | 检查表 1、表 2 | 区分答案完全匹配和标签准确率 |
+| 100–135 分钟 | 运行 Python，比较候选数量与版本筛选 | 区分 Hit@k、答对和弃答 |
+| 135–150 分钟 | 自测与订正 | 解释正确公告排第二时怎么定位失败 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/rag-evidence-check/)。档案含六份公告和四道地点题。脚本对预分词查询按事件名和「地点」两项匹配，文档同分时按编号排列。阅读器只读取首条命中的地点字段，没有候选时弃答。只替换证据时，同一查询分别输出三楼、二楼和「没有足够的证据」。
+
+~~~powershell
+python experiments/rag-evidence-check/run.py
+~~~
+
+**Windows CPU 实测。** 每题预先标注一份现行公告。Hit@k 代表正确公告位于前 $k$ 个候选。答案完全匹配要求地点符合标注，弃答也计入四道题的共同分母。
+
+| 检索设置 | Hit@k | 答案完全匹配 | 弃答 |
+| --- | ---: | ---: | ---: |
+| 全量索引，$k=1$ | 2/4 | 2/4 | 0/4 |
+| 全量索引，$k=2$ | 4/4 | 2/4 | 0/4 |
+| 仅现行公告，$k=1$ | 4/4 | 4/4 | 0/4 |
+| 空索引，$k=1$ | 0/4 | 0/4 | 4/4 |
+
+增大 $k$ 后，现行公告进入所有候选列表。两份旧公告仍各自排在第一，固定阅读器给出的答案保持原样。只索引现行公告时，四个答案都正确。这个结果来自已知的版本标记和规则阅读器。
+
+## 自测题与答案
+
+完成[第 13 期自测](/quiz/rag/)，再核对答案。订正时给每个判断写出证据来源、版本和使用位置。
+
+<SelfCheck />

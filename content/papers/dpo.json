@@ -1,0 +1,183 @@
+{
+  "quiz": {
+    "id": "dpo-quiz",
+    "paperId": "issue-11",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "reference-margin",
+        "type": "single",
+        "prompt": "当前策略给 A 和 B 的生成概率分别是 30% 和 50%，参考策略分别是 15% 和 50%。β=1 时，A 被偏好的拟合概率是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "约 66.67%"
+          },
+          {
+            "id": "b",
+            "label": "30%"
+          },
+          {
+            "id": "c",
+            "label": "0.60"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "当前 A/B 概率比是 0.6，参考比是 0.3，比值为 2。σ(ln 2)=2/3。"
+      },
+      {
+        "id": "equal-policies",
+        "type": "single",
+        "prompt": "如果当前策略与参考策略完全相同，固定偏好对的 DPO 损失是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "ln 2"
+          },
+          {
+            "id": "b",
+            "label": "0"
+          },
+          {
+            "id": "c",
+            "label": "β"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "当前与参考的对数比都为零，偏好概率为 0.5，负对数为 ln 2。"
+      },
+      {
+        "id": "training-input",
+        "type": "multiple",
+        "prompt": "原论文的 DPO 更新会用到哪些信息？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "同一提示下的胜者与败者"
+          },
+          {
+            "id": "b",
+            "label": "当前策略给两份回答的序列对数概率"
+          },
+          {
+            "id": "c",
+            "label": "固定参考策略给两份回答的序列对数概率"
+          },
+          {
+            "id": "d",
+            "label": "每次更新前用 PPO 采集的新回答"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "固定偏好数据集提供提示、回答和标签。两套策略为现有回答评分，更新只作用在当前策略。"
+      },
+      {
+        "id": "evaluation",
+        "type": "single",
+        "prompt": "原论文表 1 中，36% 和 26% 的共同对照是什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "CNN/DailyMail 数据集的参考摘要"
+          },
+          {
+            "id": "b",
+            "label": "同一轮 PPO 训练的旧策略"
+          },
+          {
+            "id": "c",
+            "label": "用于训练的 Reddit TL;DR 参考策略"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "表 1 把两个系统分别与同一测试集的参考摘要比较，由 GPT-4 评判。"
+      },
+      {
+        "id": "offset",
+        "type": "open",
+        "prompt": "从 KL 正则的最优策略反解奖励。为什么同一提示下的归一化项可以从 DPO 损失里消去？",
+        "sectionId": "method",
+        "answer": "反解时两份回答的奖励都含 β log Z(x)。它只依赖共同的提示 x，所以在胜者奖励减败者奖励时抵消。",
+        "explanation": "写出两项奖励并做差，说明为什么必须是同一提示。"
+      },
+      {
+        "id": "fit",
+        "type": "open",
+        "prompt": "本地实验里三个 β 的成对损失相同，A 的生成概率却不同。试用公式解释。",
+        "sectionId": "python-practice",
+        "answer": "拟合到同一偏好分数时，β 乘以相对参考的对数比之差保持一致。β 越大，达到这个分数所需的概率比改变量越小。对当前三候选设定，策略更接近参考概率。",
+        "explanation": "分别解释偏好打分中的 β 和用于采样的归一化策略。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "dpo-news-summary",
+      "title": "CNN/DailyMail 参考摘要比较",
+      "summary": "用在 Reddit TL;DR 上训练的策略生成新闻摘要。GPT-4（C）分别把 DPO 与 PPO 的摘要和测试集参考摘要作比较。",
+      "xLabel": "方法与采样温度",
+      "yLabel": "胜过参考摘要的比例",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 6.3 节，表 1",
+      "data": [
+        {
+          "label": "DPO · 0",
+          "value": 36
+        },
+        {
+          "label": "PPO · 0",
+          "value": 26
+        },
+        {
+          "label": "DPO · 0.25",
+          "value": 31
+        },
+        {
+          "label": "PPO · 0.25",
+          "value": 23
+        }
+      ]
+    },
+    {
+      "id": "dpo-judge-comparison",
+      "title": "三种评判对 DPO 摘要的偏好率",
+      "summary": "在 Reddit TL;DR 上对比采样温度 0.25 的 DPO 与温度 0 的 PPO。图中只列原论文表 2 的 DPO 一列。",
+      "xLabel": "评判方式",
+      "yLabel": "DPO 胜过 PPO 的比例",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 6.4 节，表 2",
+      "data": [
+        {
+          "label": "GPT-4（简单提示）",
+          "value": 47
+        },
+        {
+          "label": "GPT-4（含简洁要求）",
+          "value": 54
+        },
+        {
+          "label": "人工",
+          "value": 58
+        }
+      ]
+    }
+  ]
+}

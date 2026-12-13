@@ -1,0 +1,119 @@
+---
+schemaVersion: 1
+paperId: "issue-21"
+slug: "pagedattention"
+issueNumber: 21
+title: "PagedAttention · 推理服务的 KV 缓存"
+englishTitle: "Efficient Memory Management for Large Language Model Serving with PagedAttention"
+authors: ["Woosuk Kwon","Zhuohan Li","Siyuan Zhuang","Ying Sheng","Lianmin Zheng","Cody Hao Yu","Joseph E. Gonzalez","Hao Zhang","Ion Stoica"]
+year: 2023
+venue: "SOSP 2023"
+sourceUrl: "https://arxiv.org/abs/2309.06180"
+doi: "10.1145/3600006.3613165"
+summary: "用同一批长短不一的推理请求，算出 KV 缓存的有效数据、预留空余和块内空余，再手算一次逻辑块映射。"
+topicIds: ["deep-learning","natural-language-processing"]
+difficulty: 4
+minutes: 110
+studyMinutes: [10,15,35,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2309.06180", type: "paper" }
+  - { refId: "primary", name: "Kwon 等 · SOSP 2023 论文", url: "https://arxiv.org/pdf/2309.06180", type: "paper" }
+prerequisiteIds: ["issue-18","issue-14"]
+experimentIds: ["pagedattention-block-cache"]
+quizId: "pagedattention-quiz"
+---
+
+## 论文信息与原文
+
+Kwon 等在 SOSP 2023 发表这篇论文。先读第 4.1 节的 PagedAttention，再看第 4.2 节的块表和内存共享。第 6.3 节图 15 给出了 OPT-13B 在 Alpaca 请求轨迹上的共享收益。
+
+<Citation refId="primary" locator="第 4.1–4.2 节，第 6.3 节，图 15" />
+
+## 前置知识
+
+- 回看[第 18 期 · GQA](/papers/gqa/#method)，按 KV 头数计算每个词元的 K 和 V。若有 $L$ 层、每层 $H_{\mathrm{KV}}$ 个 KV 头、每头 $d_h$ 个元素，每个数占 $b$ 字节，则一个缓存词元占 $2LH_{\mathrm{KV}}d_hb$ 字节。这里略去并行切分和管理数据。
+- 回看[第 14 期 · FlashAttention](/papers/flashattention/#method)，区分同一次注意力内部的读写安排与服务端为不同请求持有的缓存空间。
+
+## 研究动机
+
+自回归服务同时处理许多请求。每条请求先读入提示，再逐步生成，最终会留下长短不同的 K/V 序列。按可能的最大长度提前给每条请求划一片连续空间，会限制同一张卡可同时接纳的请求数量。续写共享相同前缀时，重复复制这些 K/V 还会进一步占用空间。
+
+<Citation refId="primary" locator="第 2.1 节，第 3 节" />
+
+## 核心方法与公式
+
+### 按需分配和块表
+
+设每个块能存 $B$ 个词元的 KV。长度为 $\ell$ 的单条序列需要 $n=\lceil\ell/B\rceil$ 块，末尾的空槽为 $Bn-\ell$，介于 $0$ 与 $B-1$ 之间。对于零起始序号 $i$，逻辑块号和块内偏移分别为
+
+$$
+j=\lfloor i/B\rfloor,\qquad r=i\bmod B.
+$$
+
+再查该请求的块表，把 $j$ 翻译为物理块号。分块注意力遍历这些物理块内的有效 K/V，保留词元对应关系和因果掩码。逻辑相邻的块可以落在不相邻的物理地址中。
+
+**教学解释。** 三条长度为 3、7、10 的请求共写入 20 个 KV 槽位。连续预留每条 12 格时共分配 36 格，16 格尚未写入。若每块 4 格，三条分别占 1、2、3 块，共分配 24 格，块尾空余为 4 格。
+
+<LessonDemo id="pagedattention-cache-slots" />
+<LessonDemo id="pagedattention-block-lookup" />
+
+### 前缀共享与写时复制
+
+并行采样的候选可以一起引用提示对应的物理块。块表把共享关系保留下来，引用计数用于决定何时回收。分支要向仍被其他序列引用的块写入时，系统为写入者创建副本，再把更新写到新块。请求生成结束后，其独占块可立即回到池中。
+
+<Citation refId="primary" locator="第 4.1–4.2 节，第 4.4 节" />
+
+## 实验与结果
+
+图 15 在 OPT-13B 和 Alpaca 请求轨迹上比较启用与未启用块共享时的物理块用量。并行采样有 2、4、6 个输出序列时，平均节省 6.09%、8.53%、9.79%。各分支共享提示，生成部分可以继续分叉。
+
+<PaperChart id="paged-parallel-sharing" />
+
+同一组实验的束搜索在束宽 2、4、6 时平均节省 37.56%、53.13%、55.16%。束候选还可共享生成中保留的共同前缀。读图时要带上各自未启用共享的基线。
+
+<PaperChart id="paged-beam-sharing" />
+
+<Citation refId="primary" locator="第 6.3 节，图 15a–b" />
+
+## 局限
+
+- 按需分配仍有最后一块的内部空余。较小的块可以减小这部分空余，块表访问、核函数效率与调度开销也会随之变化。
+- 多序列共享的收益随提示长度、生成长度和分叉方式变化。图 15 只给出一个模型和一种工作负载的实测比例。
+- 教学脚本统计 KV 槽位。真实吞吐还要考虑批处理、显存读写、GPU 算子和请求到达分布。
+
+<Citation refId="primary" locator="第 6.2–6.3 节及第 6.5 节" />
+
+## 学习路线联系
+
+- 用[第 18 期 · GQA](/papers/gqa/#method)的 KV 头数预算，把这里的槽位换算成字节。KV 头数决定每个槽位的成本，块表决定分配哪些槽位。
+- 下一期[第 22 期 · Speculative Decoding](/papers/speculative-decoding/)研究一轮目标模型调用能确认多少词元。可分别测量缓存占用和生成延迟。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 回看 GQA 的 KV 缓存公式 | 列出每个 KV 槽位的字节数 |
+| 10–25 分钟 | 读第 3 节的服务约束 | 画出两条不同长度的请求 |
+| 25–60 分钟 | 推导块数并查物理地址 | 完成词元 6 的映射 |
+| 60–75 分钟 | 阅读图 15 两个面板 | 写明共享收益的基线 |
+| 75–95 分钟 | 运行并修改分块实验 | 复核释放前后有哪些活跃块 |
+| 95–110 分钟 | 做自测并回看错误 | 区分预留、写入和共享 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/pagedattention-block-cache/)。脚本用同一组长度模拟连续预留与按需分块，再释放请求 B，为 D 分配并复用物理块。
+
+~~~powershell
+python experiments/pagedattention-block-cache/run.py
+~~~
+
+**Windows CPU 实测。** 连续方案分配 36 格，其中有效 20 格。分块方案分配 24 格，空余 4 格。请求 D 复用 B 的物理块 1 和 6。
+
+## 自测题与答案
+
+先手算容量与块号，再回答图 15 中的百分比是和什么方案比较得出的。
+
+<SelfCheck />

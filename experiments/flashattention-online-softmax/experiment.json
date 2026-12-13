@@ -1,0 +1,29 @@
+{
+  "id": "flashattention-online-softmax",
+  "paperId": "issue-14",
+  "type": "teaching",
+  "title": "分块在线 softmax 与稠密注意力对照",
+  "stack": "Python · NumPy",
+  "goal": "用数值对照验证在线分块的精确性、因果掩码和临时分数矩阵大小。",
+  "source": "用固定随机种子生成单头自注意力的 Q、K、V；最后一组放大 Q、K 检查极端分数。",
+  "datasetTerms": "仅使用合成矩阵，无需模型权重、训练语料或 GPU。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "单头自注意力，float64，头维 8，种子 42，查询块高最多 16。序列长度 17、65、129 使用标准正态输入，长度 33 的压力用例将 Q、K 各放大 30 倍。每组切换有无因果掩码与 KV 块宽 7、32。",
+  "metrics": "分块输出相对稠密实现的最大绝对误差、最大分数分块的元素数、修改未来 V 后因果前缀的变化。",
+  "expected": "各组误差小于 1e-10；改变未来 V 后，因果前缀保持相同；分块的临时分数块由查询块和 KV 块尺寸决定。",
+  "install": [
+    "python -m pip install -r experiments/flashattention-online-softmax/requirements.txt"
+  ],
+  "command": "python experiments/flashattention-online-softmax/run.py",
+  "sourceFile": "experiments/flashattention-online-softmax/run.py",
+  "requirementsFile": "experiments/flashattention-online-softmax/requirements.txt",
+  "run": {
+    "at": "2026-12-11T19:14:28.3964405+08:00",
+    "environment": "Windows · Python 3.13.9 · NumPy 2.5.5 · CPU float64",
+    "command": "python experiments/flashattention-online-softmax/run.py",
+    "config": "单头自注意力，float64，头维 8，种子 42，查询块高最多 16。序列长度 17、65、129 使用标准正态输入，长度 33 的压力用例将 Q、K 各放大 30 倍。每组切换有无因果掩码与 KV 块宽 7、32。",
+    "seconds": 0.9267926,
+    "output": "Python 3.13.9｜NumPy 2.5.5｜CPU float64｜种子 42\n单头自注意力｜头维度 8｜查询块最多 16 行\n序列长度｜遮罩｜Q/K 放大倍数｜KV 块宽｜稠密分数元素｜最大分块分数元素｜最大绝对误差\n17｜无｜1｜7｜289｜112｜2.22e-16\n17｜无｜1｜32｜289｜272｜3.33e-16\n17｜因果｜1｜7｜289｜112｜3.33e-16\n17｜因果｜1｜32｜289｜256｜3.33e-16\n65｜无｜1｜7｜4225｜112｜4.44e-16\n65｜无｜1｜32｜4225｜512｜3.33e-16\n65｜因果｜1｜7｜4225｜112｜6.66e-16\n65｜因果｜1｜32｜4225｜512｜3.89e-16\n129｜无｜1｜7｜16641｜112｜3.33e-16\n129｜无｜1｜32｜16641｜512｜3.33e-16\n129｜因果｜1｜7｜16641｜112｜2.78e-16\n129｜因果｜1｜32｜16641｜512｜2.78e-16\n33｜无｜30｜7｜1089｜112｜2.22e-16\n33｜无｜30｜32｜1089｜512｜2.22e-16\n33｜因果｜30｜7｜1089｜112｜0.00e+00\n33｜因果｜30｜32｜1089｜512｜0.00e+00\n16 组均在 1e-10 绝对容差内一致｜修改未来 V：前 10 个因果输出逐项不变"
+  }
+}

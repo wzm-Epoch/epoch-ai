@@ -1,0 +1,138 @@
+---
+schemaVersion: 1
+paperId: "issue-19"
+slug: "switch-transformers"
+issueNumber: 19
+title: "Switch Transformers 与稀疏专家路由"
+englishTitle: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity"
+authors: ["William Fedus", "Barret Zoph", "Noam Shazeer"]
+year: 2022
+venue: "JMLR 2022"
+sourceUrl: "https://arxiv.org/abs/2101.03961"
+summary: "把 8 个词元分给 4 个专家，手算 Top-1 路由、容量与溢出，再区分专家总参数和单个词元用到的参数。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 130
+studyMinutes: [15, 15, 40, 20, 25, 15]
+status: "published"
+publishedAt: "2026-12-12T08:07:30+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2101.03961", type: "paper" }
+  - { refId: "journal", name: "JMLR · 期刊页面", url: "https://www.jmlr.org/papers/v23/21-0998.html", type: "publisher" }
+  - { refId: "primary", name: "Fedus 等 · JMLR 正式版论文", url: "https://www.jmlr.org/papers/volume23/21-0998/21-0998.pdf", type: "paper" }
+prerequisiteIds: ["issue-5", "issue-16"]
+experimentIds: ["switch-top1-routing"]
+quizId: "switch-transformers-quiz"
+---
+
+## 论文信息与原文
+
+William Fedus、Barret Zoph 和 Noam Shazeer 的论文于 2022 年发表于《Journal of Machine Learning Research》。先看图 2 中哪一层被替换，再看图 3 中各专家的槽位、溢出的词元和跨设备派发。本文的章节与表号采用期刊版。
+
+<Citation refId="primary" locator="第 2.1–2.2 节，图 2–3" />
+
+## 前置知识
+
+- 回看[第 05 期 · Transformer](/papers/transformer/#method)。前馈网络独立作用于每个位置，位置之间的信息先由注意力层汇总。
+- 回看[第 16 期 · Chinchilla](/papers/chinchilla/#method)。比较规模时，先写清总参数、处理的词元数和计算预算。本期还需要跟踪每个词元实际用到的专家参数。
+- 温习 softmax 和 argmax。softmax 给出一整组权重，argmax 选出概率最高的专家编号。
+
+## 研究动机
+
+密集前馈层对每个词元都使用同一套权重。混合专家（MoE）把这套前馈层换成多个独立专家，由路由器为词元挑选子集。Switch 将选择简化到一个专家。模型可以增加专家权重的总量，每个被接收的词元依然只运行其中一个专家。训练时要让各专家接到足够多的词元，同时把派发和汇集的开销控制在目标硬件可承受的范围内。
+
+<Citation refId="primary" locator="第 1 节，第 2.1 节，图 2" />
+
+## 核心方法与公式
+
+### Top-1 路由
+
+令 $x$ 为一个词元的隐藏向量，$E$ 为专家数。路由矩阵 $W_r$ 产生 $E$ 个分数，softmax 得到每位专家的概率。若首选专家还有容量，专家分支的输出为
+
+$$
+p(x)=\operatorname{softmax}(W_rx),\qquad i^*=\arg\max_i p_i(x),\qquad y_{\mathrm{expert}}=p_{i^*}(x)\,F_{i^*}(x).
+$$
+
+$F_i$ 是第 $i$ 个专家的前馈网络。前向传播只调用 $F_{i^*}$，同时保留门控概率 $p_{i^*}$。在首选编号局部固定时，损失仍可经过这个概率传回路由器。专家分支的输出进入残差相加。容量耗尽时，专家分支贡献为零，词元的表示沿残差通路继续传递。
+
+<Citation refId="primary" locator="第 2.1 节，公式（1）–（2），第 2.2 节，图 3" />
+
+### 容量与负载均衡
+
+设一次参与同组路由的词元数为 $T$，容量系数为 $c$。论文用每位专家的平均负载乘以容量系数设定槽位数。本例的设置保证每次相乘后都是整数。
+
+$$
+C=\frac{T}{E}\,c.
+$$
+
+**教学解释。** 8 个词元对四位专家的首选次数为 $(5,1,2,0)$。当 $c=1$ 时，每位专家有 2 个槽位，实际接收 $(2,1,2,0)$，第一位专家有 3 个溢出词元。同时 1 号专家有 1 个空槽，3 号专家有 2 个。在这个教学路由中，溢出的词元按残差旁路传递。
+
+<LessonDemo id="switch-top1-capacity" />
+
+容量是派发限制，均衡损失则影响训练。对同一组词元，论文按 Top-1 结果定义 $f_i$，按完整的 softmax 概率定义 $P_i$。即使某专家因满额只接收部分词元，这个示例中的 $f_i$ 仍按首选次数统计。
+
+$$
+f_i=\frac{1}{T}\sum_x\mathbf{1}\{\arg\max_j p_j(x)=i\},\qquad P_i=\frac{1}{T}\sum_x p_i(x),\qquad L_{\mathrm{aux}}=\alpha E\sum_{i=1}^{E}f_i P_i.
+$$
+
+若 $f_i=P_i=1/E$，辅助损失为 $\alpha$。训练中，离散计数 $f_i$ 提供负载信息，梯度通过 $P_i$ 影响路由分布。下面的 Python 实验用这批不均衡路由得到 $0.01346875$，均衡参考值为 $0.01$。
+
+<Citation refId="primary" locator="第 2.2 节，公式（3）–（6），附录 F" />
+
+### 总参数和单词元激活参数
+
+**教学解释。** 一个专家有两张形状为 $d\times h$ 和 $h\times d$ 的权重矩阵。只计专家前馈权重时，$E$ 个专家共 $2Edh$ 个参数，每个被接收的词元使用其中 $2dh$ 个。共享层和路由器须另计。一个批次可调度多位专家，设备上的存放、通信和实际占用受部署方式影响。
+
+<LessonDemo id="switch-expert-parameters" />
+
+## 实验与结果
+
+**相同质量门槛下的训练时间。** 表 1 使用 32 核 TPUv3，以负对数困惑度达到 $-1.50$ 为门槛。容量系数 1.0 时，两种稀疏模型都用 128 位专家。Switch-Base 耗时 62.8 小时，MoE-Base 耗时 80.1 小时，密集的 T5-Large 耗时 131.1 小时。把容量系数改为 2.0 时，Switch-Base 和 MoE-Base 的用时分别为 72.8 和 68.7 小时。比较时应同时读容量系数、吞吐和质量门槛。
+
+<PaperChart id="switch-training-time" />
+
+**路由精度影响稳定性。** 表 2 的 32 专家试验中，局部路由使用 FP32、其余保持 BF16 的方案达到每秒 1,390 个样本，与表中全 BF16 的速度相同。全 BF16 试验出现发散。选择性精度和全 FP32 在这一固定步数测量点的负对数困惑度分别为 $-1.716$ 和 $-1.718$。
+
+<PaperChart id="switch-router-precision" />
+
+## 局限
+
+- **缓冲空间和溢出有取舍。** 容量较小会让部分词元跳过专家，容量较大会增加填充、内存和跨设备传输。负载统计要跟随实际词元分布与路由分组。
+- **每词元激活参数只是计算的一部分。** 性能还取决于设备间派发、汇集、专家摆放、批量和内核实现。表 1 的时间使用论文的硬件和模型配置。
+- **训练精度影响路由。** 表 2 的结果支持在该实验里采用选择性精度。大规模训练还要结合通信布局和训练稳定性检查。
+
+<Citation refId="primary" locator="第 2.2–2.4 节，第 5 节，图 3，表 1–2" />
+
+## 学习路线联系
+
+- 回到[第 05 期 · Transformer](/papers/transformer/#method)，在结构图中标出被专家替换的前馈层和保留的注意力层。
+- 对照[第 16 期 · Chinchilla](/papers/chinchilla/#method)，分别列出模型参数、每词元计算和训练词元数。密集模型的预算近似需要结合稀疏模型的激活和通信重新理解。
+- 接着读[第 20 期 · QLoRA](/papers/qlora/#method)。这一期改变每个词元使用哪部分专家权重，下一期改变预训练权重的存储格式与训练时更新的参数范围。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 看图 2 并复习 Transformer 前馈层 | 标出稀疏替换的位置 |
+| 15–30 分钟 | 看图 3，画 8 个词元的去向 | 标出首选、接收与溢出 |
+| 30–70 分钟 | 手算容量、门控和均衡损失 | 解释空槽与溢出为何会同时发生 |
+| 70–90 分钟 | 核对表 1 和表 2 | 分清质量门槛用时与每秒样本数 |
+| 90–115 分钟 | 跑 Python 并手算改派一个词元 | 核对首选次数、实际接收数与辅助损失 |
+| 115–130 分钟 | 做自测并复述本期计算 | 分别给出总参数与单词元激活参数 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/switch-top1-routing/)。脚本使用 8 组固定概率和 4 个标量专家，按词元出现次序派发。运行后，试着手算第 5 个词元改为首选 3 号专家时的首选次数、接收次数和溢出数，容量系数仍取 1.0。
+
+~~~powershell
+python experiments/switch-top1-routing/run.py
+~~~
+
+**Windows CPU 实测。** 容量系数分别为 1.0、1.5、2.0、2.5 时，溢出数量为 3、2、1、0。系数为 1.0 时，第一个被接收的词元带门控的残差输出为 2.4，第一个溢出的词元沿残差通路输出 3。四个专家共有 8,388,608 个前馈权重，每个被接收的词元激活 2,097,152 个。这里测量的是教学路由与计算，训练用时见论文表 1。
+
+## 自测题与答案
+
+先给每位专家画出槽位，再判断哪些词元被接收。提交后把门控概率、容量和论文表中的训练时间逐项核对。
+
+<SelfCheck />

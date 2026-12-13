@@ -134,5 +134,197 @@
     "version": 1,
     "at": "2026-12-04T23:06:22+08:00",
     "summary": "新增 GPT-1 论文研读、简体中文对照译文入口、两个演示、原文图表和三种子 CPU 实验。"
+  },
+  {
+    "id": "issue-7-v1",
+    "type": "publication",
+    "paperId": "issue-7",
+    "version": 1,
+    "at": "2026-12-04T23:22:52+08:00",
+    "summary": "新增 BERT 双向预训练研读、简体中文译文入口、两项交互演示、两张论文数据图、六道自测与三种子 CPU 实验。"
+  },
+  {
+    "id": "issue-8-v1",
+    "type": "publication",
+    "paperId": "issue-8",
+    "version": 1,
+    "at": "2026-12-04T23:41:11+08:00",
+    "summary": "新增 RoBERTa 研读、简体中文导读、两项交互演示、论文数据图、六道自测和动态掩码覆盖率模拟。"
+  },
+  {
+    "id": "issue-9-v1",
+    "type": "publication",
+    "paperId": "issue-9",
+    "version": 1,
+    "at": "2026-12-04T23:51:29+08:00",
+    "summary": "新增 GPT-3 上下文学习研读、简体中文译文、两项交互演示、两张原文图表、自测、可复跑的合成任务及后续研读计划。"
+  },
+  {
+    "id": "issue-10-v1",
+    "type": "publication",
+    "paperId": "issue-10",
+    "version": 1,
+    "at": "2026-12-05T00:00:20+08:00",
+    "summary": "新增 InstructGPT 研读、简体中文译文、成对奖励与 KL 交互、原文数据图、自测和三种子合成偏好实验。"
+  },
+  {
+    "id": "issue-11-v1",
+    "type": "publication",
+    "paperId": "issue-11",
+    "version": 1,
+    "at": "2026-12-07T23:01:34+08:00",
+    "summary": "新增 DPO 研读、简体中文译文、两个交互演示、两张原文数据图、六道自测及三候选偏好实验。"
+  },
+  {
+    "id": "issue-12-v1",
+    "type": "publication",
+    "paperId": "issue-12",
+    "version": 1,
+    "at": "2026-12-11T18:14:37+08:00",
+    "summary": "新增 LoRA 研读、简体中文译文、两个交互演示、两张原文数据图、六道自测及低秩更新实验。"
+  },
+  {
+    "id": "issue-13-v1",
+    "type": "publication",
+    "paperId": "issue-13",
+    "version": 1,
+    "at": "2026-12-11T18:23:02+08:00",
+    "summary": "新增 RAG 研读、简体中文导读、两个交互演示、两张原文数据图、六道自测及公告证据实验。"
+  },
+  {
+    "id": "issue-14-v1",
+    "type": "publication",
+    "paperId": "issue-14",
+    "version": 1,
+    "at": "2026-12-11T19:17:32+08:00",
+    "summary": "新增 FlashAttention 研读、简体中文导读、两个交互演示、两张原文数据图、六道自测及在线 softmax 实验。"
+  },
+  {
+    "id": "issue-15-v1",
+    "type": "publication",
+    "paperId": "issue-15",
+    "version": 1,
+    "at": "2026-12-11T19:27:00+08:00",
+    "summary": "新增 DeepSeek-R1 研读、简体中文译稿、两个交互演示、两张原文数据图、六道自测及可验证奖励实验。15 期学习路线全部上线。"
+  },
+  {
+    "id": "issue-16-v1",
+    "type": "publication",
+    "paperId": "issue-16",
+    "version": 1,
+    "at": "2026-12-11T20:12:21+08:00",
+    "summary": "新增 Chinchilla 研读、两个交互演示、两张原文数据图、六道自测及训练算力分配实验。"
+  },
+  {
+    "id": "issue-17-v1",
+    "type": "publication",
+    "paperId": "issue-17",
+    "version": 1,
+    "at": "2026-12-11T20:29:23+08:00",
+    "summary": "新增 RoFormer 研读、作者项目中文说明、两项交互演示、两张原文数据图、六道自测及旋转位置实验。"
+  },
+  {
+    "id": "issue-18-v1",
+    "type": "publication",
+    "paperId": "issue-18",
+    "version": 1,
+    "at": "2026-12-11T20:46:50+08:00",
+    "summary": "新增 GQA 研读、两项交互演示、两张原文数据图、六道自测及 KV 缓存与共享头实验。"
+  },
+  {
+    "id": "issue-19-v1",
+    "type": "publication",
+    "paperId": "issue-19",
+    "version": 1,
+    "at": "2026-12-12T08:07:30+08:00",
+    "summary": "新增 Switch Transformers 研读、两项交互演示、两张原文数据图、六道自测及 Top-1 专家路由实验。"
+  },
+  {
+    "id": "issue-20-v1",
+    "type": "publication",
+    "paperId": "issue-20",
+    "version": 1,
+    "at": "2026-12-12T08:07:30+08:00",
+    "summary": "新增 QLoRA 研读、两项交互演示、两张原文数据图、六道自测及 NF4 重建与冻结基座实验。"
+  },
+  {
+    "id": "issue-21-v1",
+    "type": "publication",
+    "paperId": "issue-21",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与按需分块与 KV 块复用实验。"
+  },
+  {
+    "id": "issue-22-v1",
+    "type": "publication",
+    "paperId": "issue-22",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与推测采样与分布校验实验。"
+  },
+  {
+    "id": "issue-23-v1",
+    "type": "publication",
+    "paperId": "issue-23",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与公告的稠密检索排序实验。"
+  },
+  {
+    "id": "issue-24-v1",
+    "type": "publication",
+    "paperId": "issue-24",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与跨语料检索指标实验。"
+  },
+  {
+    "id": "issue-25-v1",
+    "type": "publication",
+    "paperId": "issue-25",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与固定证据的位置干预实验。"
+  },
+  {
+    "id": "issue-26-v1",
+    "type": "publication",
+    "paperId": "issue-26",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与公告工具查询轨迹实验。"
+  },
+  {
+    "id": "issue-27-v1",
+    "type": "publication",
+    "paperId": "issue-27",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与多样本答案投票实验。"
+  },
+  {
+    "id": "issue-28-v1",
+    "type": "publication",
+    "paperId": "issue-28",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与方程逐步错误审计实验。"
+  },
+  {
+    "id": "issue-29-v1",
+    "type": "publication",
+    "paperId": "issue-29",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与固定推理预算分配实验。"
+  },
+  {
+    "id": "issue-30-v1",
+    "type": "publication",
+    "paperId": "issue-30",
+    "version": 1,
+    "at": "2026-12-12T11:48:02+08:00",
+    "summary": "新增研读、两项交互演示、两张原文数据图、六道自测与公告与数学多指标评测实验。"
   }
 ]

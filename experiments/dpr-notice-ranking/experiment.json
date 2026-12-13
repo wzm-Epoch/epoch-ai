@@ -1,0 +1,29 @@
+{
+  "id": "dpr-notice-ranking",
+  "paperId": "issue-23",
+  "type": "teaching",
+  "title": "比较同义提问下的公告排名",
+  "stack": "Python 标准库",
+  "goal": "对同一组合成公告计算词面重合和向量点积，找出首位并手算正负例损失。",
+  "source": "依据 DPR 会议论文第 3 节。公告 ID 沿用第 13 期的合成语料，向量为教学预设。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "4 份公告，原提问和同义改写，问题向量 (1, 0.4, 0.1)，S02 为唯一正例。",
+  "metrics": "每份公告的词面分数与点积，Hit@1，四候选 softmax 负对数似然。",
+  "expected": "词面改写后 W02 居首，预设向量下 S02 居首。",
+  "install": [
+    "python -m pip install -r experiments/dpr-notice-ranking/requirements.txt"
+  ],
+  "command": "python experiments/dpr-notice-ranking/run.py",
+  "sourceFile": "experiments/dpr-notice-ranking/run.py",
+  "requirementsFile": "experiments/dpr-notice-ranking/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:21.0480745+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/dpr-notice-ranking/run.py",
+    "config": "4 份公告，原提问和同义改写，问题向量 (1, 0.4, 0.1)，S02 为唯一正例。",
+    "seconds": 0.1634731,
+    "output": "Python 3.13.9｜标准库｜4 份合成公告\n关键词 · 研讨会/地点｜S01=2.00、S02=2.00、P01=1.00、W02=0.00｜Hit@1=0\n关键词 · 讲座/会场｜W02=1.00、P01=0.00、S01=0.00、S02=0.00｜Hit@1=0\n点积 · 讲座/会场｜S02=1.01、S01=0.70、W02=0.50、P01=0.18｜Hit@1=1\nS02 为正例、其余为负例｜softmax 负对数似然 1.0188"
+  }
+}

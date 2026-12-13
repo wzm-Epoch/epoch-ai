@@ -1,0 +1,123 @@
+---
+schemaVersion: 1
+paperId: "issue-30"
+slug: "helm"
+issueNumber: 30
+title: "HELM · 多场景、多指标评测"
+englishTitle: "Holistic Evaluation of Language Models"
+authors: ["Percy Liang","Rishi Bommasani","Tony Lee","Dimitris Tsipras","Dilara Soylu","Michihiro Yasunaga","Yian Zhang","Deepak Narayanan","Yuhuai Wu","Ananya Kumar","Benjamin Newman","Binhang Yuan","Bobby Yan","Ce Zhang","Christian Cosgrove","Christopher D. Manning","Christopher Ré","Diana Acosta-Navas","Drew A. Hudson","Eric Zelikman","Esin Durmus","Faisal Ladhak","Frieda Rong","Hongyu Ren","Huaxiu Yao","Jue Wang","Keshav Santhanam","Laurel Orr","Lucia Zheng","Mert Yuksekgonul","Mirac Suzgun","Nathan Kim","Neel Guha","Niladri Chatterji","Omar Khattab","Peter Henderson","Qian Huang","Ryan Chi","Sang Michael Xie","Shibani Santurkar","Surya Ganguli","Tatsunori Hashimoto","Thomas Icard","Tianyi Zhang","Vishrav Chaudhary","William Wang","Xuechen Li","Yifan Mai","Yuhui Zhang","Yuta Koreeda"]
+year: 2023
+venue: "Transactions on Machine Learning Research · 2023"
+sourceUrl: "https://arxiv.org/abs/2211.09110"
+summary: "在公告问答和方程题上统一输入与记录格式，用准确率、扰动下的稳定性和成本评价两个固定输出配置。"
+topicIds: ["machine-learning","natural-language-processing"]
+difficulty: 4
+minutes: 110
+studyMinutes: [10,15,35,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2211.09110", type: "paper" }
+  - { refId: "primary", name: "Liang 等 · TMLR 2023 论文", url: "https://arxiv.org/pdf/2211.09110", type: "paper" }
+prerequisiteIds: ["issue-1","issue-24","issue-29"]
+experimentIds: ["helm-scenario-audit"]
+quizId: "helm-quiz"
+---
+
+## 论文信息与原文
+
+Liang 等在 TMLR 发表 HELM。先读第 1.1 节总览和第 4 节的评测场景，再看第 5 节的指标、表 4 的覆盖以及第 7 节的适配设置。
+
+<Citation refId="primary" locator="第 1.1 节，第 4–5 节，第 7 节，表 4" />
+
+## 前置知识
+
+- 回看[第 1 期 · 机器学习](/papers/machine-learning/#method)中用独立数据评估模型的原则。指标、评测条目和运行配置要在比较前确定。
+- 回看[第 24 期 · BEIR](/papers/beir/#method)，保留分场景结果，并说明不同语料如何合并。
+- 回看[第 29 期 · Test-Time Compute](/papers/test-time-compute/#method)，先决定要计生成词元、延迟或 FLOPs，再核对两边成本口径。
+
+## 研究动机
+
+单一分数会隐藏模型在哪些任务上退化，也可能让提示、输入样本和评测设置的差异混入模型比较。HELM 把场景、指标与运行设置写成可核对的组合。报告一组指标时，可以看到答对比例、扰动影响和效率是否朝同一个方向变化。
+
+<Citation refId="primary" locator="第 1–2 节" />
+
+## 核心方法与公式
+
+### 先定场景，再定指标和适配方式
+
+场景规定任务输入、可用上下文、标准答案及样本切分。适配方式规定提示、样例和解码参数。HELM 在定义的场景集上尽量统一适配，报告准确性、校准、鲁棒性、公平性、偏差、毒性和效率，并显式记录无法测量的组合。
+
+**教学解释。** 每条记录有场景、原题、同义扰动、标准答案和两份输出。令 $b_i$ 和 $v_i$ 分别表示该题的原始输出与扰动输出是否答对。基础准确率 $A$、扰动准确率 $V$ 与成对准确率 $R$ 定义为
+
+$$
+A=\frac{1}{n}\sum_i b_i,\qquad
+V=\frac{1}{n}\sum_i v_i,\qquad
+R=\frac{1}{n}\sum_i\min(b_i,v_i).
+$$
+
+每条样本只取一个保持答案的扰动，成对全对借鉴论文逐题最差表现的鲁棒性口径。两次输出的分段数量计入平均教学成本，分母为 $2n$ 次输出。真实模型可另外报告实际词元与推理时延。
+
+<LessonDemo id="helm-scenario-metrics" />
+
+### 总分依赖场景权重
+
+先分别报告公告和数学中的成对准确率，再综合两者。公告权重为 $w$ 时，教学汇总为 $wR_{\mathrm{公告}}+(1-w)R_{\mathrm{数学}}$。缩小或放大单个场景的权重即可改变方案的相对表现，因此读总分时应保留原始场景矩阵。
+
+<LessonDemo id="helm-scenario-weights" />
+
+<Citation refId="primary" locator="第 5.2–5.3 节，第 7.3 节，附录 C.3" />
+
+## 实验与结果
+
+论文定义 16 个核心场景和 7 项顶层评测要求，共有 112 个场景与指标组合。表 4 能测量其中 98 个，覆盖率为 87.5%，剩余 14 个组合需要按原因查看。
+
+<PaperChart id="helm-scenario-coverage" />
+
+图 4 比较此前发表的评测与 HELM 在同一组核心场景上的评测覆盖，从平均 17.9% 提高到 96.0%。这是评测覆盖率。论文整体分析还包括定向场景，共覆盖 42 个场景和 30 个模型。
+
+<PaperChart id="helm-model-comparability" />
+
+<Citation refId="primary" locator="摘要，第 1.1 节图 4，第 5.1 节表 4" />
+
+## 局限
+
+- 相同字段便于复核，仍需要判断样本是否代表实际用途，以及模型是否接触过评测数据。
+- 扰动要保留任务含义和标准答案。改写歧义或改变事实时，应先复核标签。
+- 教学实验的成本按输出片段计量。做真实比较时，要同时记录生成配置、负载、硬件和成本单位。
+
+<Citation refId="primary" locator="第 7 节，第 10 节，附录 C.3 与 C.7" />
+
+## 学习路线联系
+
+- 用[第 24 期 · BEIR](/papers/beir/#results)的检索结果，保留每份语料的原指标和截断值，再判断适合放在哪一类场景。
+- 回看[第 29 期 · Test-Time Compute](/papers/test-time-compute/#python-practice)，在同样的评测表格中记录生成预算与选解方式。
+- 回到[学习路线](/roadmap/)，可以按先修顺序复习检索、证据使用、推理与评测。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 复盘评估数据切分 | 列出输入、标签和适配配置 |
+| 10–25 分钟 | 读第 4 节的场景分类 | 选择公告与数学的指标 |
+| 25–60 分钟 | 手算原题、扰动和成对结果 | 用统一分母解释差异 |
+| 60–75 分钟 | 核对两种覆盖率 | 说明图 4 和表 4 的统计对象 |
+| 75–95 分钟 | 运行两场景评测脚本 | 比较正确数和成本 |
+| 95–110 分钟 | 完成自测 | 说明更改场景权重的影响 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/helm-scenario-audit/)。脚本对公告与方程的原题和改写逐条精确匹配，报告三种正确率和每次输出的教学成本。输出片段由空格分隔。
+
+~~~powershell
+python experiments/helm-scenario-audit/run.py
+~~~
+
+**Windows CPU 实测。** 短答的原题、扰动和成对全对分别为 3/4、3/4、2/4，每次成本 1.0。带检查分别为 4/4、2/4、2/4，每次成本 3.0。分场景比较时，短答数学的成对全对为 2/2，公告为 0/2。
+
+## 自测题与答案
+
+核对同一题的原题与扰动应共享标准答案。比较总体前，先读两种任务各自的表现。
+
+<SelfCheck />

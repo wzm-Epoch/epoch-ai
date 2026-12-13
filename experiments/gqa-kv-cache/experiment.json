@@ -1,0 +1,29 @@
+{
+  "id": "gqa-kv-cache",
+  "paperId": "issue-18",
+  "type": "teaching",
+  "title": "计算 KV 缓存载荷并验证共享头",
+  "stack": "Python 标准库",
+  "goal": "比较 MHA、GQA 和 MQA 的缓存载荷，确认紧凑共享与显式逐头复制的注意力输出一致。",
+  "source": "从 GQA 原文第 2.2 节的分组结构构造固定查询和缓存；缓存载荷用确定性的 16 位零数组验证。",
+  "datasetTerms": "使用合成张量与二维列表，无需模型、外部数据、网络或第三方依赖。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "用公式比较 32 个查询头、32 层、4096 词元时的 32、8、1 个 KV 头；用 16 位数组验证小型缓存载荷；在三种共享方式和三种历史长度下比较单维注意力输出。",
+  "metrics": "理论缓存字节数、小型缓存实测载荷、逐查询头注意力输出、两种访问方式的最大绝对差。",
+  "expected": "固定其余维度时缓存载荷与 KV 头数成正比；相同的共享历史配合不同查询向量可以产生不同输出。",
+  "install": [
+    "python -m pip install -r experiments/gqa-kv-cache/requirements.txt"
+  ],
+  "command": "python experiments/gqa-kv-cache/run.py",
+  "sourceFile": "experiments/gqa-kv-cache/run.py",
+  "requirementsFile": "experiments/gqa-kv-cache/requirements.txt",
+  "run": {
+    "at": "2026-12-11T20:44:18.2231490+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/gqa-kv-cache/run.py",
+    "config": "用公式比较 32 个查询头、32 层、4096 词元时的 32、8、1 个 KV 头；用 16 位数组验证小型缓存载荷；在三种共享方式和三种历史长度下比较单维注意力输出。",
+    "seconds": 0.2650655,
+    "output": "Python 3.13.9｜标准库｜KV 缓存计算与共享头验证\n配置：1 条序列，32 层，4,096 词元，32 个查询头，头维 128，2 字节/元素\nMHA｜32 个 KV 头｜2,048 MiB\nGQA-8｜8 个 KV 头｜512 MiB\nMQA｜1 个 KV 头｜64 MiB\n小型缓存：1 条序列，2 层，16 词元，头维 4｜实际载荷\n4 个 KV 头｜2,048 字节\n2 个 KV 头｜1,024 字节\n1 个 KV 头｜512 字节\n两组共享 K/V 的四个查询头输出：15.0000｜25.0000｜150.0000｜250.0000\n36 个查询头输出｜与显式逐头复制 K/V 的最大绝对差=0.000e+00"
+  }
+}

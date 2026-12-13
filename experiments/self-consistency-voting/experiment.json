@@ -1,0 +1,29 @@
+{
+  "id": "self-consistency-voting",
+  "paperId": "issue-27",
+  "type": "teaching",
+  "title": "固定四道方程的答案样本并投票",
+  "stack": "Python 标准库",
+  "goal": "核对样本前缀长度、数值归一化和同票规则对最终选择的影响。",
+  "source": "依据 Wang 等第 2 节对独立输出的答案计票。使用本期合成方程及固定答题样本。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "4 道方程各 5 个固定样本，使用前 1、3、5 份。有理数归一化，同票选最早出现的答案。",
+  "metrics": "规范化后的获选答案，票数，标准答案与整组正确数。",
+  "expected": "仅取首个答案答对 2/4，取前三份为 4/4，五份全用为 3/4。",
+  "install": [
+    "python -m pip install -r experiments/self-consistency-voting/requirements.txt"
+  ],
+  "command": "python experiments/self-consistency-voting/run.py",
+  "sourceFile": "experiments/self-consistency-voting/run.py",
+  "requirementsFile": "experiments/self-consistency-voting/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:21.6421814+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/self-consistency-voting/run.py",
+    "config": "4 道方程各 5 个固定样本，使用前 1、3、5 份。有理数归一化，同票选最早出现的答案。",
+    "seconds": 0.1222956,
+    "output": "Python 3.13.9｜标准库｜固定答题样本，同票取先出现者\nk=1｜2x+1=7｜投票选出 4（1/1 票）｜标准答案 3\nk=1｜3x-2=10｜投票选出 4（1/1 票）｜标准答案 4\nk=1｜x+6=11｜投票选出 5（1/1 票）｜标准答案 5\nk=1｜2x=12｜投票选出 5（1/1 票）｜标准答案 6\nk=1｜正确 2/4\nk=3｜2x+1=7｜投票选出 3（2/3 票）｜标准答案 3\nk=3｜3x-2=10｜投票选出 4（2/3 票）｜标准答案 4\nk=3｜x+6=11｜投票选出 5（2/3 票）｜标准答案 5\nk=3｜2x=12｜投票选出 6（2/3 票）｜标准答案 6\nk=3｜正确 4/4\nk=5｜2x+1=7｜投票选出 3（3/5 票）｜标准答案 3\nk=5｜3x-2=10｜投票选出 5（3/5 票）｜标准答案 4\nk=5｜x+6=11｜投票选出 5（3/5 票）｜标准答案 5\nk=5｜2x=12｜投票选出 6（3/5 票）｜标准答案 6\nk=5｜正确 3/4"
+  }
+}

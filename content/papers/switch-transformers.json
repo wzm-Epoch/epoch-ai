@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "switch-transformers-quiz",
+    "paperId": "issue-19",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "capacity-overflow",
+        "type": "single",
+        "prompt": "8 个词元对 4 个专家的首选次数为 5、1、2、0。容量系数为 1.0 时，有多少词元绕过专家分支？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0 个"
+          },
+          {
+            "id": "b",
+            "label": "2 个"
+          },
+          {
+            "id": "c",
+            "label": "3 个"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "每专家容量为 8÷4=2。首位专家只能接收 2 个，另外 3 个走残差通路。"
+      },
+      {
+        "id": "top1-gate",
+        "type": "single",
+        "prompt": "词元成功派给首选专家。首选概率是 0.7，专家输出是 2。该专家分支在残差相加前的贡献是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "1.4"
+          },
+          {
+            "id": "b",
+            "label": "2.0"
+          },
+          {
+            "id": "c",
+            "label": "2.7"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "门控用首选专家的 softmax 概率乘该专家的输出，0.7×2=1.4。"
+      },
+      {
+        "id": "balance-and-dispatch",
+        "type": "multiple",
+        "prompt": "以下哪些关于专家容量和负载均衡的描述成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "某位专家的请求溢出时，其他专家可能仍有空槽。"
+          },
+          {
+            "id": "b",
+            "label": "均衡损失的 Pᵢ 使用每个词元分配给专家 i 的 softmax 概率。"
+          },
+          {
+            "id": "c",
+            "label": "均衡损失的 fᵢ 统计首选专家，按本期公式在容量裁剪前计数。"
+          },
+          {
+            "id": "d",
+            "label": "溢出的词元会自动改派给任意有空槽的专家。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "容量按专家分配。Top-1 选择和整组平均概率都用于辅助损失。论文的基本路由让溢出词元沿残差传递。"
+      },
+      {
+        "id": "quality-threshold",
+        "type": "single",
+        "prompt": "表 1 中，容量系数 1.0 的 Switch-Base 达到负对数困惑度 −1.50 花了多久？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "62.8 小时"
+          },
+          {
+            "id": "b",
+            "label": "80.1 小时"
+          },
+          {
+            "id": "c",
+            "label": "131.1 小时"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "Switch-Base 的用时为 62.8 小时。80.1 小时对应同容量系数的 MoE-Base，131.1 小时对应 T5-Large。"
+      },
+      {
+        "id": "parameters-per-token",
+        "type": "open",
+        "prompt": "若每个专家有 2,097,152 个前馈权重，专家数由 4 增至 8，总权重和单词元激活数怎样变化？",
+        "sectionId": "method",
+        "answer": "总专家前馈权重从 8,388,608 增至 16,777,216。每个被接收的词元仍只用一个专家，即 2,097,152 个专家权重。",
+        "explanation": "统计口径固定为专家前馈权重。共享层、路由器和实际运行开销另外计算。"
+      },
+      {
+        "id": "move-one-token",
+        "type": "open",
+        "prompt": "将原本发给第 0 号专家的一个词元改为首选第 3 号，容量系数仍为 1.0。接收数和溢出数会如何变化？",
+        "sectionId": "python-practice",
+        "answer": "首选计数变为 (4, 1, 2, 1)，实际接收为 (2, 1, 2, 1)。溢出从 3 个降至 2 个，两个溢出都发生在第 0 号专家。",
+        "explanation": "总词元数和专家数相同，因此容量仍为 2。分别对每个专家应用容量上限。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "switch-training-time",
+      "title": "达到同一预训练质量门槛的用时",
+      "summary": "32 核 TPUv3 上，训练到负对数困惑度 −1.50 的时间。两个专家模型均取容量系数 1.0。",
+      "xLabel": "模型",
+      "yLabel": "用时",
+      "unit": "小时",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 2.3 节，表 1",
+      "data": [
+        {
+          "label": "T5-Large",
+          "value": 131.1
+        },
+        {
+          "label": "MoE-Base（1.0）",
+          "value": 80.1
+        },
+        {
+          "label": "Switch-Base（1.0）",
+          "value": 62.8
+        }
+      ]
+    },
+    {
+      "id": "switch-router-precision",
+      "title": "32 专家 Switch-Base 的训练吞吐",
+      "summary": "选择性精度在局部路由用 FP32。全 BF16 一行的吞吐相同，该次训练发生发散。",
+      "xLabel": "精度设置",
+      "yLabel": "每秒样本数",
+      "unit": "样本/秒",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 2.4 节，表 2",
+      "data": [
+        {
+          "label": "全 FP32",
+          "value": 1160
+        },
+        {
+          "label": "全 BF16（发散）",
+          "value": 1390
+        },
+        {
+          "label": "选择性精度",
+          "value": 1390
+        }
+      ]
+    }
+  ]
+}

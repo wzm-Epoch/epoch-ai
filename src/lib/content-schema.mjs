@@ -52,7 +52,7 @@ export const updateSchema = z.array(z.strictObject({
 export const experimentSchema = z.strictObject({
   id, paperId: id, type: z.enum(["teaching", "replication"]), title: text, stack: text, goal: text,
   source: text, datasetUrl: url.optional(), datasetTerms: text, termsUrl: url.optional(),
-  environment: text, seed: z.number().int().nonnegative(), config: text,
+  environment: text, seed: z.number().int().nonnegative().nullable(), config: text,
   metrics: text, expected: text, install: z.array(text).min(1), command: text,
   sourceFile: text, requirementsFile: text, fullCommand: text.optional(),
   fullStatus: z.enum(["pending", "run"]).optional(),

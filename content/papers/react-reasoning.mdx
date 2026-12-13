@@ -1,0 +1,120 @@
+---
+schemaVersion: 1
+paperId: "issue-26"
+slug: "react-reasoning"
+issueNumber: 26
+title: "ReAct · 推理与工具调用"
+englishTitle: "ReAct: Synergizing Reasoning and Acting in Language Models"
+authors: ["Shunyu Yao","Jeffrey Zhao","Dian Yu","Nan Du","Izhak Shafran","Karthik Narasimhan","Yuan Cao"]
+year: 2023
+venue: "ICLR 2023"
+sourceUrl: "https://arxiv.org/abs/2210.03629"
+summary: "跟踪模型、工具和观察之间的信息流，在离线公告库里比较一次检索和分步查询的答案、引用及工具成本。"
+topicIds: ["deep-learning","natural-language-processing"]
+difficulty: 4
+minutes: 105
+studyMinutes: [10,15,30,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2210.03629", type: "paper" }
+  - { refId: "primary", name: "Yao 等 · ICLR 2023 论文", url: "https://arxiv.org/pdf/2210.03629", type: "paper" }
+prerequisiteIds: ["issue-13","issue-25"]
+experimentIds: ["react-notice-tool-loop"]
+quizId: "react-reasoning-quiz"
+---
+
+## 论文信息与原文
+
+Yao 等在 ICLR 2023 发表 ReAct。第 2 节把文本推理加入行动过程，第 3 节研究问答与事实核验。读表 1 时同时核对任务、模型与组合策略。
+
+<Citation refId="primary" locator="第 2–3 节，表 1" />
+
+## 前置知识
+
+- 回看[第 13 期 · RAG](/papers/rag/#method)的检索、阅读与生成。若第一次读到的是旧公告，下一步要以返回记录决定去哪里找更正。
+- 回看[第 25 期 · Lost in the Middle](/papers/lost-in-the-middle/#method)的固定上下文。分步查询可以减少一次输入的材料，却增加交互步数。
+- 定义预算的计数单位。本期实验计离线工具读取次数，每次 Search 或 Lookup 各计一次。
+
+## 研究动机
+
+纯提示推理可以把思路展开，但遇到过期知识时，后续推断容易建立在错误事实之上。ReAct 在决策过程中加入按需访问环境。模型发出行动后能看到工具返回，再据此调整下一步。阅读完整交互记录时，可以检查最终答案用了哪些观察。
+
+<Citation refId="primary" locator="第 1–2 节，第 3.1 节" />
+
+## 核心方法与公式
+
+### 思考、工具行动和观察
+
+在第 $t$ 步，已有历史 $h_t$ 包含任务和前面产生的文本与观察。模型可以先产生一个文本推理步骤，然后根据当前历史选择工具行动 $a_t$。工具返回观察 $o_t$ 后更新
+
+$$
+h_{t+1}=(h_t,a_t,o_t).
+$$
+
+可以把文本推理也视为扩展行动空间中的一种行动，它更新历史而不访问外部工具。论文的 Wikipedia 环境有搜索、在页面内查找和结束三类行动。结束时给出最终答案或核验标签。
+
+**教学解释。** 公告库里的 Search 返回首次匹配的记录。研讨会的 S01 已过期，观察中有修订记录 S02 的 ID。第二次 Lookup 通过 ID 读取 S02，得到「三楼」。教学版 Lookup 按 ID 读取，论文实验的 Wikipedia Lookup 在当前页面按关键词找句子。
+
+<LessonDemo id="react-notice-trace" />
+
+### 停止条件和成本
+
+每次读工具后需判断现有证据能否回答。若找到现行公告，可以结束。若只读到过期记录，预算仍足时查更正。预算用尽时，教学策略返回证据不足。对整组问题，分别记录答案正确数、弃答数及调用总数，避免仅用调用次数评价策略。
+
+<LessonDemo id="react-call-budget" />
+
+<Citation refId="primary" locator="第 2 节，第 3.1–3.2 节" />
+
+## 实验与结果
+
+下面的 CoT 指思维链，CoT-SC 对多条思维链的最终答案投票。PaLM-540B 在 HotpotQA 的完全匹配率中，Act 为 25.7%，ReAct 为 27.4%，只用 CoT 为 29.4%，ReAct 失败后回退 CoT-SC 的组合为 35.1%。同一任务上，工具行动有助于补充事实，但使用工具的单一配置仍可能输给只用推理的配置。
+
+<PaperChart id="react-hotpot-em" />
+
+在 FEVER 上，Act 和 ReAct 的准确率分别为 58.9% 和 60.9%。论文另一种组合是当 CoT-SC 的获选答案票数少于样本数的一半时启用 ReAct，该设置得到 64.6%。
+
+<PaperChart id="react-fever-accuracy" />
+
+<Citation refId="primary" locator="第 3.2 节，表 1" />
+
+## 局限
+
+- 表 2 中，ReAct 的错误有一部分来自检索返回空结果或无关内容。可追踪的交互记录也会留下误读、重复行动或证据不足的分支。
+- 工具费时，预算过小可能提前停止，预算过大也可能重复读取。应结合必要的外部证据和准确率估计调用成本。
+- 本地脚本用固定的只读规则，演示如何追踪观察和决定查询。训练模型与对自然语言工具的泛化需要单独实测。
+
+<Citation refId="primary" locator="第 3.2 节，表 2" />
+
+## 学习路线联系
+
+- 用[第 13 期 · RAG](/papers/rag/#results)同一批合成公告核对一次搜索的局限，逐条写出旧版本如何指向现行证据。
+- 下一期[第 27 期 · Self-Consistency](/papers/self-consistency/)比较多份推理样本。回来看表 1 的两个组合方向，会更容易理解投票与检索如何互补。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 复盘一次性检索 | 写出一次命中旧公告的情况 |
+| 10–25 分钟 | 阅读第 2 节的行动定义 | 列出一步工具的输入和观察 |
+| 25–55 分钟 | 手推 S01 到 S02 的轨迹 | 标出停止条件 |
+| 55–70 分钟 | 核对表 1 的两种任务 | 说清 EM 与标签准确率 |
+| 70–90 分钟 | 运行三种预算配置 | 比较正确数、弃答、调用 |
+| 90–105 分钟 | 完成自测 | 决定何时能给有引用的答案 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/react-notice-tool-loop/)。脚本在搜索返回旧公告后按修订 ID 继续读。三种配置复用同一组问题和同一公告库。
+
+~~~powershell
+python experiments/react-notice-tool-loop/run.py
+~~~
+
+**Windows CPU 实测。** 一次搜索为 1/3、共 3 次调用。分步预算 1 也是 1/3，但有 2 次弃答。预算为 2 时达到 3/3，共调用 5 次，研讨会答案引用 S02。
+
+## 自测题与答案
+
+先从日志还原观察再评判答案，将工具预算和模型输出长度保留为两种不同的成本。
+
+<SelfCheck />

@@ -1,0 +1,171 @@
+{
+  "quiz": {
+    "id": "instructgpt-quiz",
+    "paperId": "issue-10",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "stages",
+        "type": "multiple",
+        "prompt": "关于 InstructGPT 的三个训练阶段，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "监督微调用人工示范训练回答能力。"
+          },
+          {
+            "id": "b",
+            "label": "奖励模型用同一提示下的回答偏好对拟合分数差。"
+          },
+          {
+            "id": "c",
+            "label": "PPO 从 SFT 策略出发，按奖励和参考约束更新生成模型。"
+          },
+          {
+            "id": "d",
+            "label": "只要把人工示范放进提示，就完成了监督微调。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "示范文本、候选排名和奖励得分分属三个阶段。把示范放进提示属于上下文学习。"
+      },
+      {
+        "id": "loss-offset",
+        "type": "single",
+        "prompt": "对同一个提示，奖励模型给胜者 2 分、败者 1 分。两个分数都加 3 后，该偏好对的损失怎样变化？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "保持不变，因为分差仍为 1。"
+          },
+          {
+            "id": "b",
+            "label": "降低，因为胜者的绝对分更高了。"
+          },
+          {
+            "id": "c",
+            "label": "增加，因为损失要对奖励求和。"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "成对损失取决于胜者与败者的奖励差，共同平移会抵消。"
+      },
+      {
+        "id": "ppo-reference",
+        "type": "single",
+        "prompt": "在原论文的 RLHF 目标中，KL 惩罚里的固定参考策略来自哪一步？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "监督微调后的 SFT 策略"
+          },
+          {
+            "id": "b",
+            "label": "产生偏好标签的奖励模型"
+          },
+          {
+            "id": "c",
+            "label": "每次 PPO 更新前最新的采样策略"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "固定 SFT 参考用于 KL 惩罚。PPO 裁剪会用到采样时策略，两个比较服务于不同目的。"
+      },
+      {
+        "id": "paper-baselines",
+        "type": "single",
+        "prompt": "论文第 4.1 节报告的 85% 和 71% 比较了什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "175B InstructGPT 分别对普通 GPT-3 与加少样本提示的 GPT-3。"
+          },
+          {
+            "id": "b",
+            "label": "图 1 中两个 GPT-3 基线分别对 175B SFT。"
+          },
+          {
+            "id": "c",
+            "label": "奖励模型在两个公开测试集上的准确率。"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "正文这两个频率来自对 GPT-3 两种提示设置的直接比较。图 1 的共同基准是 175B SFT。"
+      },
+      {
+        "id": "from-ranking",
+        "type": "open",
+        "prompt": "在公告任务中，如果 A 完整、B 不完整、C 编造时间，按 A > B > C 排序后，监督微调和奖励模型各用到什么？",
+        "sectionId": "method",
+        "answer": "若选择 A 作为人工示范，SFT 学习给定提示生成 A；奖励模型可用 A>B、A>C、B>C 三对去拟合相对分数。三对来自同一个提示，要保留这种分组。",
+        "explanation": "分别指出完整示范和成对标注，并说明对之间共享回答。"
+      },
+      {
+        "id": "kl-tradeoff",
+        "type": "open",
+        "prompt": "为什么提高 KL 权重后，A 的奖励仍然最高，B 却可能重新成为生成概率最大的候选？",
+        "sectionId": "python-practice",
+        "answer": "策略目标同时计入奖励和远离参考分布的代价。权重提高时，奖励指数项对概率的影响变弱。参考策略本来更常选 B，因此较大的权重可以让 B 的概率重新高于 A。",
+        "explanation": "说明奖励排名保持和生成概率排序改变可以同时出现。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "instructgpt-human-preference",
+      "title": "175B InstructGPT 的直接比较偏好率",
+      "summary": "第 4.1 节报告 175B InstructGPT 相比普通 GPT-3 和加少样本提示的 GPT-3 的偏好率。柱高为点估计，原文分别报告 ±3 和 ±4 个百分点。",
+      "xLabel": "对照模型",
+      "yLabel": "InstructGPT 被偏好的频率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 1 节、第 4.1 节，直接人工比较",
+      "data": [
+        {
+          "label": "175B GPT-3",
+          "value": 85
+        },
+        {
+          "label": "175B GPT-3（少样本提示）",
+          "value": 71
+        }
+      ]
+    },
+    {
+      "id": "instructgpt-closed-domain",
+      "title": "闭域 API 任务中的无依据内容发生率",
+      "summary": "作者统计仅应根据输入材料回答的任务。GPT-3 为 41%，InstructGPT 为 21%，相差 20 个百分点。",
+      "xLabel": "模型",
+      "yLabel": "编入输入未给出信息的发生率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 1 节关于真实性的主要发现、第 4.1 节图 4",
+      "data": [
+        {
+          "label": "GPT-3",
+          "value": 41
+        },
+        {
+          "label": "InstructGPT",
+          "value": 21
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "pagedattention-quiz",
+    "paperId": "issue-21",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "block-count",
+        "type": "single",
+        "prompt": "长度为 10 的序列每块可放 4 个词元，需要多少块、末尾空几格？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "2 块、2 格"
+          },
+          {
+            "id": "b",
+            "label": "3 块、2 格"
+          },
+          {
+            "id": "c",
+            "label": "3 块、4 格"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "向上取整得到 3 块，容量为 12，写入 10 格。"
+      },
+      {
+        "id": "block-translation",
+        "type": "single",
+        "prompt": "每块 4 格，零起始词元位置 6 对应物理块表 [0, 3, 5] 的哪一处？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "物理块 3，偏移 2"
+          },
+          {
+            "id": "b",
+            "label": "物理块 5，偏移 2"
+          },
+          {
+            "id": "c",
+            "label": "物理块 1，偏移 3"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "6 整除 4 的商为 1，余数为 2。逻辑块 1 映射到物理块 3。"
+      },
+      {
+        "id": "sharing-properties",
+        "type": "multiple",
+        "prompt": "共享提示的两个分支可采用哪些做法？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "以各自的块表引用同一个物理块"
+          },
+          {
+            "id": "b",
+            "label": "用引用计数判断哪些物理块可回收"
+          },
+          {
+            "id": "c",
+            "label": "向仍共享的块写入前为写入者复制"
+          },
+          {
+            "id": "d",
+            "label": "把全部缓存预留到最大生成长度"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "块表支持共享，计数保证释放时机。写时复制隔离各分支的写入。"
+      },
+      {
+        "id": "beam-baseline",
+        "type": "single",
+        "prompt": "图 15b 束宽 4 的 53.13% 用哪种方案作分母？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "并行采样输出 4 条时的物理块用量"
+          },
+          {
+            "id": "b",
+            "label": "束宽 4 不启用共享时的物理块用量"
+          },
+          {
+            "id": "c",
+            "label": "OPT-13B 的全部模型显存"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "这项比较只改变 KV 块是否共享，工作负载和束宽保持一致。"
+      },
+      {
+        "id": "change-size",
+        "type": "open",
+        "prompt": "把三条请求的块大小改成 5，长度仍为 3、7、10。算出各自块数和总空余。",
+        "sectionId": "python-practice",
+        "answer": "块数分别为 1、2、2，共 5 块，总容量 25 格。有效位置仍为 20 格，共空 5 格。",
+        "explanation": "应对每条请求单独取整，再相加。"
+      },
+      {
+        "id": "kv-size",
+        "type": "open",
+        "prompt": "每个词元的 KV 占 16 KiB 时，分块方案比连续方案少分配多少 KiB？",
+        "sectionId": "prerequisites",
+        "answer": "少分配 36−24=12 个槽位，共 192 KiB。",
+        "explanation": "槽位差乘同一配置下的每槽字节数即可。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "paged-parallel-sharing",
+      "title": "并行采样共享 KV 块的显存节省",
+      "summary": "OPT-13B、Alpaca 请求轨迹，与相同并行采样配置关闭共享时的物理块用量比较。",
+      "xLabel": "输出序列数",
+      "yLabel": "平均节省",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 6.3 节，图 15a",
+      "data": [
+        {
+          "label": "2",
+          "value": 6.09
+        },
+        {
+          "label": "4",
+          "value": 8.53
+        },
+        {
+          "label": "6",
+          "value": 9.79
+        }
+      ]
+    },
+    {
+      "id": "paged-beam-sharing",
+      "title": "束搜索共享 KV 块的显存节省",
+      "summary": "OPT-13B、Alpaca 请求轨迹，与相同束宽关闭共享时的物理块用量比较。",
+      "xLabel": "束宽",
+      "yLabel": "平均节省",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 6.3 节，图 15b",
+      "data": [
+        {
+          "label": "2",
+          "value": 37.56
+        },
+        {
+          "label": "4",
+          "value": 53.13
+        },
+        {
+          "label": "6",
+          "value": 55.16
+        }
+      ]
+    }
+  ]
+}

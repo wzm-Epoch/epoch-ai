@@ -1,0 +1,128 @@
+---
+schemaVersion: 1
+paperId: "issue-23"
+slug: "dpr"
+issueNumber: 23
+title: "DPR · 稠密段落检索"
+englishTitle: "Dense Passage Retrieval for Open-Domain Question Answering"
+authors: ["Vladimir Karpukhin","Barlas Oğuz","Sewon Min","Patrick Lewis","Ledell Wu","Sergey Edunov","Danqi Chen","Wen-tau Yih"]
+year: 2020
+venue: "EMNLP 2020"
+sourceUrl: "https://arxiv.org/abs/2004.04906"
+doi: "10.18653/v1/2020.emnlp-main.550"
+summary: "用双编码器把问题和段落映射到可做点积的空间，手算公告排序和难负例损失，再对照论文的检索命中率。"
+topicIds: ["deep-learning","natural-language-processing"]
+difficulty: 4
+minutes: 110
+studyMinutes: [10,15,35,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2004.04906", type: "paper" }
+  - { refId: "primary", name: "Karpukhin 等 · EMNLP 2020 论文", url: "https://aclanthology.org/2020.emnlp-main.550.pdf", type: "paper" }
+prerequisiteIds: ["issue-13"]
+experimentIds: ["dpr-notice-ranking"]
+quizId: "dpr-quiz"
+---
+
+## 论文信息与原文
+
+Karpukhin 等在 EMNLP 2020 发表 DPR。读第 3 节时先标记问题编码器和段落编码器，再追踪负例怎样进入同一个归一化分母。第 5 节的表 2 和表 3 分别给出测试集对照与训练设置比较。
+
+<Citation refId="primary" locator="第 3.1–3.2 节，第 5.1–5.2 节，表 2–3" />
+
+## 前置知识
+
+- 回看[第 13 期 · RAG](/papers/rag/#method)的公告问答。检索阶段先取候选，阅读器再从候选中找答案。
+- 复习内积 $\boldsymbol q^\mathsf{T}\boldsymbol d=\sum_i q_i d_i$。问题和段落向量维度相同，向量可以预先存进索引。
+- 区分一题的 Hit@k 与多题的平均命中率。一题只要前 $k$ 项中至少一项符合命中条件，就记为 1。
+
+## 研究动机
+
+关键词系统擅长识别字面重合，也会受同义改写和上下文影响。「讲座在哪个会场」可能和现行通知「研讨会地点」少有共同词。DPR 用监督数据学习问题与段落之间的关联，同时让段落能独立编码，以便在生成问题向量前完成索引。
+
+<Citation refId="primary" locator="第 1 节，第 3.1 节" />
+
+## 核心方法与公式
+
+### 双编码器和最大内积检索
+
+设 $E_Q$ 与 $E_P$ 分别编码问题 $q$ 和段落 $d$。DPR 在各编码器的表示上取点积
+
+$$
+s(q,d)=E_Q(q)^\mathsf{T}E_P(d).
+$$
+
+离线计算所有段落向量，在线编码问题，并通过向量索引找内积最高的段落。由于两个输入独立编码，同一份段落向量可用于任意查询。检索后的阅读器仍需从候选判断答案。
+
+**教学解释。** 取问题向量 $(1,0.4,0.1)$，现行公告 S02 的向量为 $(0.9,0.25,0.1)$，点积为 $1.01$。工作坊公告 W02 的向量为 $(0.1,1,0)$，点积为 $0.50$。此处向量由实验手工设定，可直接追踪排序变化。
+
+<LessonDemo id="dpr-dot-product" />
+
+### 正例、同批负例与难负例
+
+给问题一个正确段落 $d^+$ 和一组负例 $\mathcal{N}$，用负对数似然训练
+
+$$
+\mathcal L(q)=-\log\frac{\exp s(q,d^+)}
+{\exp s(q,d^+)+\sum_{d\in\mathcal{N}}\exp s(q,d)}.
+$$
+
+同一批其他问题的正段落可作为当前问题的同批负例。论文还从 BM25 的高位候选中加入不含答案的难负例。提高一个负例分数会增大分母，正例取得的归一化概率随之下降。筛选负例时仍要警惕多份证据都正确的情况。
+
+<LessonDemo id="dpr-hard-negative" />
+
+<Citation refId="primary" locator="第 3.1–3.2 节，公式（1）–（2），第 5.2 节" />
+
+## 实验与结果
+
+表 2 的 top-20 检索准确率统计前 20 条中至少出现一个含答案段落的问题比例。Natural Questions 测试集上，BM25 为 59.1%，单数据集训练的 DPR 为 78.4%。在 SQuAD 上，这两项分别为 68.8% 与 63.2%，方向反过来。
+
+<PaperChart id="dpr-nq-top20" />
+
+表 3 固定 Natural Questions 开发集。在 31 项同批 gold 负例的配置上，表中的 top-20 为 70.8%。每个问题再加入一个 BM25 负例时为 77.3%，加入两个时为 76.4%。这是该组训练搭配的消融结果。
+
+<PaperChart id="dpr-negative-training" />
+
+<Citation refId="primary" locator="第 5.1–5.2 节，表 2–3" />
+
+## 局限
+
+- 表 2 的命中条件是「段落含答案」。当答案字符串出现在无关段落，命中仍无法说明证据可靠。
+- 查询域变化时，训练集学到的相关性可能失效。表 2 的 SQuAD 对照和第 5.2 节跨域实验都应和主结果一起读。
+- 小公告实验用预设向量和分词后的重合计数，所以它能展示机制，但不估计训练后 DPR 或 BM25 的效果。
+
+<Citation refId="primary" locator="第 5.1–5.3 节" />
+
+## 学习路线联系
+
+- 在[第 13 期 · RAG](/papers/rag/#results)的旧公告例子上，分别检查正确公告是否进入候选、是否在首位、阅读器是否实际采信。
+- 下一期[第 24 期 · BEIR](/papers/beir/)给公告设相关等级。试着让两个排名都包含现行公告，再观察前后顺序会怎样影响分数。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 复盘 RAG 的检索入口 | 区分召回与阅读 |
+| 10–25 分钟 | 画出双编码器 | 标出哪一侧可以预先编码 |
+| 25–60 分钟 | 手算点积与负对数似然 | 写出增大负例分数的影响 |
+| 60–75 分钟 | 比较表 2 和表 3 | 区分开发集与测试集 |
+| 75–95 分钟 | 运行公告排名 | 用另一组权重改变首位 |
+| 95–110 分钟 | 完成自测 | 解释 Hit@k 的分母 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/dpr-notice-ranking/)。用原问题和同义改写比较公告词面重合，再手算同义问题与四份公告的点积和正例负对数似然。
+
+~~~powershell
+python experiments/dpr-notice-ranking/run.py
+~~~
+
+**Windows CPU 实测。** 关键词排序下，原问题首位为 S01，改写后首位为 W02。点积排序下 S02 以 1.01 居首，Hit@1 为 1，负对数似然为 1.0188。
+
+## 自测题与答案
+
+先写出每项指标的命中条件，再判断正负例相对分数怎样影响训练。
+
+<SelfCheck />

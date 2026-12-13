@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "lost-in-the-middle-quiz",
+    "paperId": "issue-25",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "control-variable",
+        "type": "single",
+        "prompt": "比较同一长度下的首尾与中间效果时，最合适的做法是哪项？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "固定查询、文档集合和总长度，只调整证据位置"
+          },
+          {
+            "id": "b",
+            "label": "把首位的正确文档换成中间的错误文档"
+          },
+          {
+            "id": "c",
+            "label": "每次同时改变问题和候选数"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "保持内容一致有助于把结果差异归因于位置。"
+      },
+      {
+        "id": "oracle",
+        "type": "single",
+        "prompt": "表 1 中 GPT-3.5-Turbo 的 88.3% 对应哪一种输入？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "只给问题，闭卷回答"
+          },
+          {
+            "id": "b",
+            "label": "只给含答案文档的 oracle 条件"
+          },
+          {
+            "id": "c",
+            "label": "固定给 20 篇并把证据放在中间"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "oracle 给模型恰好一份含答案的文档。"
+      },
+      {
+        "id": "three-signals",
+        "type": "multiple",
+        "prompt": "要区分检索和阅读失误，应保留哪些量？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "候选中是否有相关证据"
+          },
+          {
+            "id": "b",
+            "label": "最终答案是否正确"
+          },
+          {
+            "id": "c",
+            "label": "引用的段落是否支持答案"
+          },
+          {
+            "id": "d",
+            "label": "只用上下文标称长度代替结果"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "三个量可以检验从召回到证据使用的不同环节。"
+      },
+      {
+        "id": "move-evidence",
+        "type": "single",
+        "prompt": "S02 移到第 3 段后，教学脚本的首尾读取会怎样？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "答三楼并引第 3 段"
+          },
+          {
+            "id": "b",
+            "label": "显示证据不足，无引用"
+          },
+          {
+            "id": "c",
+            "label": "答案变为工作坊地址"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "它只查看第 1 和第 5 段，全文读取仍能引用第 3 段。"
+      },
+      {
+        "id": "mean-position",
+        "type": "open",
+        "prompt": "一个模型在首、中、尾的准确率分别为 80%、45%、75%。计算最大位置差，并解释只报告平均值的缺点。",
+        "sectionId": "method",
+        "answer": "最大差为 80%−45%=35 个百分点。平均约 66.7%，会掩盖中间位置只有 45% 的现象。",
+        "explanation": "保留每个位置的分数便于定位退化。"
+      },
+      {
+        "id": "more-documents",
+        "type": "open",
+        "prompt": "为什么增加检索候选后，召回上升而阅读正确率只小幅变化？",
+        "sectionId": "limitations",
+        "answer": "新候选可能带来更多证据和干扰。阅读器是否能定位并利用远处的证据取决于输入顺序和读取能力。",
+        "explanation": "应对候选覆盖与读取结果分别测量。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "lost-context-baselines",
+      "title": "闭卷与只读答案文档的正确率",
+      "summary": "表 1 的 LongChat-13B (16K) 与 GPT-3.5-Turbo，分别缩写为 LC 和 3.5。只读答案文档是 oracle 条件，没有加入干扰文档。",
+      "xLabel": "模型及条件",
+      "yLabel": "答案正确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 2.3 节，表 1",
+      "data": [
+        {
+          "label": "LC 闭卷",
+          "value": 35
+        },
+        {
+          "label": "LC 单篇",
+          "value": 83.4
+        },
+        {
+          "label": "3.5 闭卷",
+          "value": 56.1
+        },
+        {
+          "label": "3.5 单篇",
+          "value": 88.3
+        }
+      ]
+    },
+    {
+      "id": "lost-more-documents",
+      "title": "检索超过 20 篇后阅读正确率的增幅",
+      "summary": "采用图 11 相邻正文给出的约数，表示同一模型在开放域问答中增加候选数后的小幅提升。",
+      "xLabel": "阅读模型",
+      "yLabel": "约增百分点",
+      "unit": "点",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5 节，图 11 及正文",
+      "data": [
+        {
+          "label": "GPT-3.5",
+          "value": 1.5
+        },
+        {
+          "label": "Claude 1.3",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

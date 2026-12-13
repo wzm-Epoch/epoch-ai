@@ -1,0 +1,29 @@
+{
+  "id": "dpo-preference-pairs",
+  "paperId": "issue-11",
+  "type": "teaching",
+  "title": "用 DPO 从三组偏好拟合候选分布",
+  "stack": "Python 标准库",
+  "goal": "直接优化三个候选的相对 logits，比较不同 β 下的最终概率，并与闭式解核对。",
+  "source": "沿用第 10 期公告示例的候选 A、B、C 和参考分布。偏好计数由教学设定给出。",
+  "datasetTerms": "只使用设定的计数。无需下载语料、模型权重或安装第三方依赖。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": null,
+  "config": "固定三个候选的参考概率为 15%、50%、35%。每对 100 个合成标签，A 胜 B、A 胜 C、B 胜 C 的比例依次为 75%、90%、75%。从参考策略出发，分别用 β=0.5、1、2 做 2,000 步全批梯度下降，学习率 0.5。",
+  "metrics": "三个候选的生成概率、平均 DPO 成对损失、拟合策略与闭式解的最大概率差。",
+  "expected": "拟合损失低于参考策略起点 ln 2。对这组可精确拟合的偏好计数，较大的 β 令最优分布更接近参考分布。",
+  "install": [
+    "python -m pip install -r experiments/dpo-preference-pairs/requirements.txt"
+  ],
+  "command": "python experiments/dpo-preference-pairs/run.py",
+  "sourceFile": "experiments/dpo-preference-pairs/run.py",
+  "requirementsFile": "experiments/dpo-preference-pairs/requirements.txt",
+  "run": {
+    "at": "2026-12-07T22:57:20.0657069+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · Python 标准库",
+    "command": "python experiments/dpo-preference-pairs/run.py",
+    "config": "固定三个候选的参考概率为 15%、50%、35%。每对 100 个合成标签，A 胜 B、A 胜 C、B 胜 C 的比例依次为 75%、90%、75%。从参考策略出发，分别用 β=0.5、1、2 做 2,000 步全批梯度下降，学习率 0.5。",
+    "seconds": 0.5365914,
+    "output": "Python 3.13.9｜仅标准库｜三候选 A/B/C\n参考概率：15.00% / 50.00% / 35.00%\n合成偏好：A 胜 B 75/100，A 胜 C 90/100，B 胜 C 75/100\n初始损失：0.6931｜各训练 2000 步，学习率 0.5\nβ｜A 概率｜B 概率｜C 概率｜成对损失｜与闭式解最大概率差\n0.5｜71.47%｜26.47%｜2.06%｜0.4833｜1.21e-14\n1｜42.19%｜46.88%｜10.94%｜0.4833｜4.44e-16\n2｜27.01%｜51.98%｜21.01%｜0.4833｜0.00e+00"
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "quiz": {
+    "id": "self-consistency-quiz",
+    "paperId": "issue-27",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "vote-contract",
+        "type": "single",
+        "prompt": "同一道题的答案为 3、3.0、4。按本期数值归一化和无权投票会选什么？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "3，得 2 票"
+          },
+          {
+            "id": "b",
+            "label": "3，仅得 1 票"
+          },
+          {
+            "id": "c",
+            "label": "4，得 2 票"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "3 与 3.0 转为同一个有理数。"
+      },
+      {
+        "id": "prefix-change",
+        "type": "single",
+        "prompt": "样本 4、4、5、5、5 的前三份和全部五份分别选什么？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "前三份 4，五份 5"
+          },
+          {
+            "id": "b",
+            "label": "前三份 5，五份 4"
+          },
+          {
+            "id": "c",
+            "label": "两者都选 4"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "前三份中的 4 有两票，全部中的 5 有三票。"
+      },
+      {
+        "id": "cost-and-score",
+        "type": "multiple",
+        "prompt": "为了判断投票是否值得，应记录哪些信息？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "用来投票的样本数或词元补充成本"
+          },
+          {
+            "id": "b",
+            "label": "用标准答案评估的准确率"
+          },
+          {
+            "id": "c",
+            "label": "获选答案及其票数"
+          },
+          {
+            "id": "d",
+            "label": "将最高票视为已验证正确"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "采样成本、答案和票数都可观测，外部真值用于判定正确。"
+      },
+      {
+        "id": "palm-gsm8k",
+        "type": "single",
+        "prompt": "表 2 的 PaLM-540B 在 GSM8K 上，自一致性比 CoT 贪心高多少个百分点？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "12.5"
+          },
+          {
+            "id": "b",
+            "label": "17.9"
+          },
+          {
+            "id": "c",
+            "label": "74.4"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "74.4−56.5=17.9 个百分点。"
+      },
+      {
+        "id": "tie-example",
+        "type": "open",
+        "prompt": "对于答案 [6, 5, 5, 6, 7]，使用本期同票规则应选谁？",
+        "sectionId": "method",
+        "answer": "选 6。6 和 5 都有两票，6 在第一次采样中先出现。",
+        "explanation": "选项最多的票数可以不超过总数的一半。"
+      },
+      {
+        "id": "correlated-mistakes",
+        "type": "open",
+        "prompt": "如果大量候选路径都沿用同一个错误定义，继续采样有何风险？",
+        "sectionId": "limitations",
+        "answer": "样本会继续累积该错解的票数，即使最高票更集中，正确率也可能下降。可用可验证标准或其他独立依据检查答案。",
+        "explanation": "频数衡量答案共识，不能独立判定推理质量。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "self-consistency-arithmetic",
+      "title": "PaLM-540B 的算术推理准确率",
+      "summary": "取论文表 2 的 GSM8K（G8K）和 AQuA 两列。CoT 使用贪心，SC 用自一致性汇总多个样本。",
+      "xLabel": "任务及设置",
+      "yLabel": "准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.2 节，表 2",
+      "data": [
+        {
+          "label": "G8K CoT",
+          "value": 56.5
+        },
+        {
+          "label": "G8K SC",
+          "value": 74.4
+        },
+        {
+          "label": "AQuA CoT",
+          "value": 35.8
+        },
+        {
+          "label": "AQuA SC",
+          "value": 48.3
+        }
+      ]
+    },
+    {
+      "id": "self-consistency-commonsense",
+      "title": "GPT-3 的常识推理准确率",
+      "summary": "使用表 3 的 code-davinci-002，取 StrategyQA（SQA）和 ARC-challenge（ARC）两列。CoT 使用贪心，SC 使用自一致性。",
+      "xLabel": "任务及设置",
+      "yLabel": "准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.2 节，表 3",
+      "data": [
+        {
+          "label": "SQA CoT",
+          "value": 73.4
+        },
+        {
+          "label": "SQA SC",
+          "value": 79.8
+        },
+        {
+          "label": "ARC CoT",
+          "value": 83.6
+        },
+        {
+          "label": "ARC SC",
+          "value": 87.5
+        }
+      ]
+    }
+  ]
+}

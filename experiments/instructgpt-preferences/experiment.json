@@ -1,0 +1,29 @@
+{
+  "id": "instructgpt-preferences",
+  "paperId": "issue-10",
+  "type": "teaching",
+  "title": "从成对偏好拟合奖励，再计算受 KL 约束的策略",
+  "stack": "Python 标准库",
+  "goal": "将同一提示下的回答胜负拟合成奖励差，并用三项离散分布检查 KL 权重如何改变候选概率。",
+  "source": "用脚本生成候选特征与带随机性的偏好对，公告任务的三个候选特征用固定教学数值表示。",
+  "datasetTerms": "脚本只使用合成数据，无需语料、模型权重或第三方依赖。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "每个种子 1,024 个训练偏好对、512 个独立测试对，用三维线性奖励模型拟合成对偏好，学习率 0.8，全批梯度更新 120 次。种子为 17、42、73。用种子 42 的权重对同一提示的三个固定候选打分，比较 KL 权重 0.25、0.75、2。",
+  "metrics": "成对测试准确率、平均负对数似然、固定候选的重加权概率和相对参考策略的 KL。",
+  "expected": "拟合后的测试损失低于等概率预测。随着 KL 权重增加，候选分布向参考策略靠拢。",
+  "install": [
+    "python -m pip install -r experiments/instructgpt-preferences/requirements.txt"
+  ],
+  "command": "python experiments/instructgpt-preferences/run.py",
+  "sourceFile": "experiments/instructgpt-preferences/run.py",
+  "requirementsFile": "experiments/instructgpt-preferences/requirements.txt",
+  "run": {
+    "at": "2026-12-04T23:56:27.1306221+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · Python 标准库",
+    "command": "python experiments/instructgpt-preferences/run.py",
+    "config": "每个种子 1,024 个训练偏好对、512 个独立测试对，用三维线性奖励模型拟合成对偏好，学习率 0.8，全批梯度更新 120 次。种子为 17、42、73。用种子 42 的权重对同一提示的三个固定候选打分，比较 KL 权重 0.25、0.75、2。",
+    "seconds": 0.9809589,
+    "output": "Python 3.13.9｜仅标准库｜每种子训练 1024 对，独立测试 512 对\n种子｜测试偏好预测正确数｜成对测试损失\n17｜371/512｜0.5605\n42｜372/512｜0.5424\n73｜370/512｜0.5546\n三种子汇总｜准确率 72.46%｜平均测试损失 0.5525｜等概率损失 0.6931\n种子 42 的候选奖励（A/B/C）：2.9441 / 2.0058 / 0.7513\n参考概率（A/B/C）：15.00% / 50.00% / 35.00%\nKL 权重｜A 概率｜B 概率｜C 概率｜相对参考 KL\n0.25｜92.72%｜7.25%｜0.03%｜1.5466\n0.75｜48.09%｜45.88%｜6.03%｜0.4148\n2｜25.88%｜53.95%｜20.17%｜0.0710"
+  }
+}

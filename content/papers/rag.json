@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "rag-quiz",
+    "paperId": "issue-13",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "sequence-mix",
+        "type": "single",
+        "prompt": "RAG-Sequence 怎样得到一个完整答案的概率？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "每产生一个词元，就重跑一次检索。"
+          },
+          {
+            "id": "b",
+            "label": "先用每份候选文档计算整个答案的概率，再按检索权重求和。"
+          },
+          {
+            "id": "c",
+            "label": "只保留排名首位的文档，并忽略它的检索权重。"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "整条目标序列共享同一文档变量，各候选对应的序列概率加权相加。"
+      },
+      {
+        "id": "original-training",
+        "type": "multiple",
+        "prompt": "原论文的 RAG 训练中，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "用 DPR 双编码器检索已建立索引的段落。"
+          },
+          {
+            "id": "b",
+            "label": "用 BART 计算给定查询和段落的输出概率。"
+          },
+          {
+            "id": "c",
+            "label": "微调查询编码器和生成器，保持文档编码器及索引固定。"
+          },
+          {
+            "id": "d",
+            "label": "每条问答都必须给出正确的检索文档。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "监督信号来自问答输出的边际似然，无需为每条训练记录提供检索文档标签。"
+      },
+      {
+        "id": "hit-versus-use",
+        "type": "single",
+        "prompt": "全量索引从 k=1 改成 k=2，正确公告排到第二。阅读器只读首条，结果怎么变？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "命中率与答案准确率都提高。"
+          },
+          {
+            "id": "b",
+            "label": "答案正确率提高，命中情况相同。"
+          },
+          {
+            "id": "c",
+            "label": "该题的检索从未命中变为命中，答案仍取自首条公告。"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "Hit@k 只关心候选列表里是否出现目标公告。答案还取决于阅读器使用了哪条。"
+      },
+      {
+        "id": "nq-table",
+        "type": "single",
+        "prompt": "原论文表 1 中的 44.5 表示什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "RAG-Sequence 在 Natural Questions 测试集的答案完全匹配分数"
+          },
+          {
+            "id": "b",
+            "label": "RAG-Token 在 Natural Questions 测试集的检索命中率"
+          },
+          {
+            "id": "c",
+            "label": "RAG 在 FEVER 三分类任务的标签准确率"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "表 1 的 44.5 是 Natural Questions 的最终答案分数。表 2 另报告 FEVER 分类结果。"
+      },
+      {
+        "id": "bad-citation",
+        "type": "open",
+        "prompt": "系统回答「二楼」，并准确标出过期公告 S01。怎样区分引用支持和答案正确？",
+        "sectionId": "limitations",
+        "answer": "S01 的正文确实支持「二楼」，所以回答与引用一致。任务以现行公告 S02 为准，S02 指定三楼，所以最终答案错误。",
+        "explanation": "分别核对引用支持以及来源是否适用于当前问题。"
+      },
+      {
+        "id": "token-example",
+        "type": "open",
+        "prompt": "两份文档的权重都是 0.5，两个目标词元的条件概率分别为 (0.9, 0.1) 与 (0.1, 0.9)。手算两种 RAG 概率。",
+        "sectionId": "method",
+        "answer": "RAG-Sequence 为 0.5×0.9×0.1+0.5×0.1×0.9=0.09。RAG-Token 为 (0.5×0.9+0.5×0.1)×(0.5×0.1+0.5×0.9)=0.25。",
+        "explanation": "先指出文档变量的粒度，再写出乘法与求和的顺序。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "rag-nq",
+      "title": "Natural Questions 测试集完全匹配",
+      "summary": "取原论文表 1 的四种设置。该指标在最终答案上计算，DPR 为带抽取式阅读器的问答基线。",
+      "xLabel": "问答系统",
+      "yLabel": "答案完全匹配",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.1 节，表 1",
+      "data": [
+        {
+          "label": "T5-11B + SSM",
+          "value": 36.6
+        },
+        {
+          "label": "DPR",
+          "value": 41.5
+        },
+        {
+          "label": "RAG-Token",
+          "value": 44.1
+        },
+        {
+          "label": "RAG-Sequence",
+          "value": 44.5
+        }
+      ]
+    },
+    {
+      "id": "rag-fever",
+      "title": "FEVER 三分类的标签准确率",
+      "summary": "取原论文表 2 的 BART 与 RAG-Token，均未提供人工标注的金标准证据。指标衡量支持、反驳、信息不足三种标签的预测。",
+      "xLabel": "模型设置",
+      "yLabel": "标签准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.3 节，表 2 的 FVR3",
+      "data": [
+        {
+          "label": "BART",
+          "value": 64
+        },
+        {
+          "label": "RAG-Token",
+          "value": 72.5
+        }
+      ]
+    }
+  ]
+}

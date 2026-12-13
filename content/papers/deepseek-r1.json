@@ -1,0 +1,171 @@
+{
+  "quiz": {
+    "id": "deepseek-r1-quiz",
+    "paperId": "issue-15",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "paths",
+        "type": "multiple",
+        "prompt": "关于三条训练路径，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "R1-Zero 从已预训练的 DeepSeek-V3-Base 直接做强化学习。"
+          },
+          {
+            "id": "b",
+            "label": "R1 的多阶段路径含冷启动和后续监督微调。"
+          },
+          {
+            "id": "c",
+            "label": "报告中的蒸馏模型用筛出的教师样本监督微调已有小模型。"
+          },
+          {
+            "id": "d",
+            "label": "三个模型都用完全相同的训练流程与数据。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "R1-Zero、R1 和蒸馏分别使用不同路径。R1-Zero 的起点已经过预训练。"
+      },
+      {
+        "id": "group-advantage",
+        "type": "single",
+        "prompt": "组内奖励为 [1, 0, 0, 0]，第一份回答的标准化优势约为多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.75"
+          },
+          {
+            "id": "b",
+            "label": "1.7321"
+          },
+          {
+            "id": "c",
+            "label": "0.4330"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "均值为 0.25，总体标准差约为 0.4330。第一份回答的优势为 (1−0.25)/0.4330≈1.7321。"
+      },
+      {
+        "id": "pass-one",
+        "type": "single",
+        "prompt": "技术报告 v2 图 1 中的 77.9% 是哪个结果？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "R1-Zero 在 AIME 2024 的训练后 Pass@1"
+          },
+          {
+            "id": "b",
+            "label": "R1-Zero 多次采样投票后的答案准确率"
+          },
+          {
+            "id": "c",
+            "label": "Qwen 32B 蒸馏模型在 MATH-500 的正确率"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "图 1 的 Pass@1 由同协议下的单样本正确率估计。多次采样后选答案使用另一种口径。"
+      },
+      {
+        "id": "format-reward",
+        "type": "single",
+        "prompt": "按教学脚本，格式权重为 1.5 时，一个格式合规但答错的候选与一个答对的裸答案，谁的总奖励更高？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "正确的裸答案"
+          },
+          {
+            "id": "b",
+            "label": "两者相同"
+          },
+          {
+            "id": "c",
+            "label": "格式合规但答错的候选"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "脚本把答案分和加权的格式分相加。两个候选的总奖励分别为 1.5 与 1。"
+      },
+      {
+        "id": "proof-check",
+        "type": "open",
+        "prompt": "一个候选的最终答案是 12，格式也合规。为什么无法只凭它的总奖励判断推导正确？怎样进一步核对？",
+        "sectionId": "limitations",
+        "answer": "教学规则只检查最终整数与结构，错误推导也可能碰巧答对。可核查每次等式变换是否等价，例如将 5 移项时右侧应减 5，并把最后答案代回原方程。",
+        "explanation": "分别指出结果验证和过程验证各覆盖什么。"
+      },
+      {
+        "id": "data-source",
+        "type": "open",
+        "prompt": "工程上如何区分 GRPO 采到的候选、拒绝采样留下的样本和 DPO 偏好对？",
+        "sectionId": "method",
+        "answer": "GRPO 用当前训练过程中从采样策略得到的一组回答和各自奖励。拒绝采样按判据筛出回答，可为监督微调构造示范。DPO 的固定记录保留同一提示下胜者和败者两份回答。",
+        "explanation": "说明数据的来源与用于哪种更新。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "r1-zero-training",
+      "title": "R1-Zero 在 AIME 2024 的训练变化",
+      "summary": "使用 arXiv v2 图 1(a) 及第 2.3 节给出的起点和训练后平均 Pass@1。每种设置代表随机取一份回答时的正确率估计。",
+      "xLabel": "训练阶段",
+      "yLabel": "AIME 2024 Pass@1",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 2.3 节，图 1(a)",
+      "data": [
+        {
+          "label": "R1-Zero 训练前",
+          "value": 15.6
+        },
+        {
+          "label": "R1-Zero 训练后",
+          "value": 77.9
+        }
+      ]
+    },
+    {
+      "id": "r1-qwen-comparison",
+      "title": "两条 Qwen 32B 训练路径的 AIME 2024 对照",
+      "summary": "同用 Qwen2.5-32B-Base，比较技术报告 v2 的直接强化学习与 R1 教师样本蒸馏。",
+      "xLabel": "后训练路径",
+      "yLabel": "AIME 2024 Pass@1",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "附录 F.1，表 16",
+      "data": [
+        {
+          "label": "直接强化学习",
+          "value": 47
+        },
+        {
+          "label": "R1 样本蒸馏",
+          "value": 72.6
+        }
+      ]
+    }
+  ]
+}

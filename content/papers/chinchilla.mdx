@@ -1,0 +1,148 @@
+---
+schemaVersion: 1
+paperId: "issue-16"
+slug: "chinchilla"
+issueNumber: 16
+title: "Chinchilla 与训练算力的分配"
+englishTitle: "Training Compute-Optimal Large Language Models"
+authors: ["Jordan Hoffmann", "Sebastian Borgeaud", "Arthur Mensch", "Elena Buchatskaya", "Trevor Cai", "Eliza Rutherford", "Diego de Las Casas", "Lisa Anne Hendricks", "Johannes Welbl", "Aidan Clark", "Tom Hennigan", "Eric Noland", "Katie Millican", "George van den Driessche", "Bogdan Damoc", "Aurelia Guy", "Simon Osindero", "Karen Simonyan", "Erich Elsen", "Oriol Vinyals", "Jack W. Rae", "Laurent Sifre"]
+year: 2022
+venue: "arXiv 预印本 · 同一研究发表于 NeurIPS 2022"
+sourceUrl: "https://arxiv.org/abs/2203.15556"
+summary: "固定训练算力，计算模型参数与训练词元的取舍，用论文的损失拟合检查最优点，再核对 Chinchilla 与 Gopher 的结果。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 130
+studyMinutes: [15, 20, 35, 20, 25, 15]
+status: "published"
+publishedAt: "2026-12-11T20:12:21+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "Hoffmann 等 · arXiv 原文与附录", url: "https://arxiv.org/pdf/2203.15556", type: "paper" }
+  - { refId: "preprint", name: "arXiv · 摘要与书目", url: "https://arxiv.org/abs/2203.15556", type: "paper" }
+  - { refId: "conference", name: "NeurIPS 2022 · An empirical analysis of compute-optimal large language model training", url: "https://proceedings.neurips.cc/paper_files/paper/2022/hash/c1e2faff6f588870935f114ebe04a3e5-Abstract-Conference.html", type: "publisher" }
+prerequisiteIds: ["issue-9"]
+experimentIds: ["chinchilla-compute-budget"]
+quizId: "chinchilla-quiz"
+---
+
+## 论文信息与原文
+
+Hoffmann 等人在 2022 年研究了一个预训练决策：在训练预算给定时，应该用多大的 Transformer，又该训练多少词元？建议先读 arXiv 版第 3 节和表 2，区分三种估算方法，再读第 4 节的实际训练对照。NeurIPS 发表版采用了不同的英文标题，本期的公式、表号和评测数值均按 arXiv 正文与附录定位。[阅读 NeurIPS 发表版](https://proceedings.neurips.cc/paper_files/paper/2022/hash/c1e2faff6f588870935f114ebe04a3e5-Abstract-Conference.html)
+
+<Citation refId="primary" locator="第 1、3、4 节" />
+
+## 前置知识
+
+- 回看[第 09 期 · GPT-3](/papers/gpt-3/#method)。自回归模型根据前面的词元预测下一词元。分清用于预训练的词元数和评测提示中提供的示例数。
+- 用 $N$ 表示模型参数数，$D$ 表示训练过程中处理的词元数，$C$ 表示预训练浮点运算总次数。FLOPs 在这里是运算量；完成训练所需的时间还受吞吐和并行效率影响。
+- 幂律 $N\propto C^a$ 表示预算变为原来的 $k$ 倍时，最优规模约变为 $k^a$ 倍。
+
+## 研究动机
+
+大模型的训练预算常在开跑前确定。多分配参数会提高每个词元的运算成本，在同样的预算内便只能处理更少词元。作者训练了 400 多个模型，以不同规模和训练长度的损失曲线估算取舍，并在 Gopher 的训练预算下验证预测。
+
+**教学解释。** 用计算近似 $C\approx 6ND$，当 $C=6\times10^{20}$ FLOPs 时，10 亿参数可处理 1000 亿词元。把参数增至 20 亿，词元降至 500 亿。两个方案的近似训练运算量相同，训练损失需要另行比较。
+
+<LessonDemo id="chinchilla-fixed-budget" />
+
+<Citation refId="primary" locator="摘要、第 1 节、第 3.3 节、附录 F" />
+
+## 核心方法与公式
+
+### 4.1 三种方法怎样寻找最优规模
+
+1. **沿训练曲线取最低损失。** 对指定预算，比较不同大小模型在消耗该算力时的损失，从训练过程中的检查点寻找最优规模。
+2. **比较同算力训练。** 在每个预算下训练若干大小不同的模型，只比较结束时的损失，对损失曲线的谷底进行估计。这组比较称为 IsoFLOP。
+3. **拟合参数化损失。** 同时用模型参数数和已处理词元数拟合损失，再在算力约束下解出最优组合。
+
+### 4.2 固定预算下的拟合最优点
+
+论文用 $E$ 表示损失下界的拟合项，用后两项描述有限容量和有限训练词元带来的损失：
+
+$$
+\widehat L(N,D)=E+\frac{A}{N^\alpha}+\frac{B}{D^\beta}.
+$$
+
+附录 D.2 给出的系数为 $E=1.69$、$A=406.4$、$B=410.7$、$\alpha=0.34$、$\beta=0.28$。把 $D=C/(6N)$ 代入，在固定 $C$ 下对 $\log N$ 求导：
+
+$$
+\frac{d\widehat L}{d\log N}=
+-\alpha\frac{A}{N^\alpha}+\beta\frac{B}{D^\beta}.
+$$
+
+提高 $N$ 时，容量项下降，同时 $D$ 下降使有限词元项上升。在最优点，两项对数边际变化的大小相同。这个导数随 $\log N$ 严格增加，因此驻点是唯一最小点。解得
+
+$$
+N_\star=\left(\frac{\alpha A}{\beta B}\right)^{1/(\alpha+\beta)}
+\left(\frac{C}{6}\right)^{\beta/(\alpha+\beta)},\qquad
+D_\star=\frac{C}{6N_\star}.
+$$
+
+### 4.3 预算变大时怎样扩展
+
+表 2 的三对指数 $(a,b)$ 分别为 $(0.50,0.50)$、$(0.49,0.51)$ 和 $(0.46,0.54)$。据第一种估计，预算翻四倍时参数与词元各约翻倍。用附录给出的舍入系数算第三种方法，两个倍率约为 1.87 和 2.14。指数之和为 1，对应 $ND$ 随 $C$ 成比例增长。这里的「约等比例」描述预算改变时的规模增长。
+
+<LessonDemo id="chinchilla-budget-growth" />
+
+<Citation refId="primary" locator="第 3.1–3.4 节，公式（2）和（4），表 2，附录 D.2" />
+
+## 实验与结果
+
+**论文事实。** Chinchilla 用 700 亿参数、约 1.4 万亿训练词元，在与 2800 亿参数 Gopher 相同的论文报告训练算力下进行比较。两者来自相近的训练体系，也有优化器、分词和数据配比差异。
+
+<Citation refId="primary" locator="第 4–4.1 节，表 4，附录 G" />
+
+### 5.1 MMLU 五示例评测
+
+表 6 给出 57 个任务的平均正确率。Chinchilla 为 67.6%，Gopher 为 60.0%，相差 7.6 个百分点。摘要采用了 67.5% 的表述，本图统一使用正文表 6 的口径。五示例指每道评测题的提示中提供示例。
+
+<PaperChart id="chinchilla-mmlu" />
+
+### 5.2 语言模型困惑度
+
+在 WikiText-103 上，Chinchilla 的困惑度为 7.16，Gopher 为 7.75。困惑度越低，模型在这一评测上给实际词元分配的条件概率的几何平均值越高。作者提醒，训练集与评测集重叠会影响这种比较。
+
+<PaperChart id="chinchilla-wikitext" />
+
+<Citation refId="primary" locator="第 4.2.1–4.2.2 节，表 6" />
+
+## 局限
+
+- **大规模验证点有限。** 论文指出，大规模只做了 Chinchilla 与 Gopher 的对照，中间规模缺乏额外试验。作者也观察到高算力区的前沿可能偏离简单幂律。
+- **训练数据与训练轮数有边界。** 用来拟合的训练记录均未遍历整个数据集。多轮重复、数据质量和不同架构的损失曲线需要单独测量。
+- **预训练目标只包含训练预算和拟合损失。** 若还要考虑推理服务量、延迟和部署限制，应把这些量加入目标与约束。
+
+<Citation refId="primary" locator="第 5 节、附录 E–F" />
+
+## 学习路线联系
+
+- 回到[第 09 期 · GPT-3](/papers/gpt-3/#method)，列出预训练参数、训练词元和推理提示三个维度。用本期的预算式解释为什么单独增加参数会改变可处理的训练词元数。
+- 在[学习路线](/roadmap/)的「模型结构与训练规模」主题继续看 RoFormer 和 GQA。进入下一期前，复习位置编码如何影响注意力分数。后续比较 GQA 时，再把 KV 缓存和预训练运算量分别列出。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 读摘要和图 1 | 写出给定的预算与要选择的变量 |
+| 15–35 分钟 | 手算两组同预算组合 | 检查参数翻倍时词元怎样变 |
+| 35–70 分钟 | 读第 3 节并推导最优点 | 解释两个边际项为什么相等 |
+| 70–90 分钟 | 核对第 4 节、表 6 | 计算百分点差，写出比较的限制 |
+| 90–115 分钟 | 跑 Python 并比较三种预算 | 用网格和解析值核对最优位置 |
+| 115–130 分钟 | 做自测 | 区分同预算取舍与跨预算扩展 |
+
+## Python 实践
+
+**复现实验 · 教学计算。** [查看运行记录与下载源码](/experiments/chinchilla-compute-budget/)。脚本使用论文公开的舍入系数估算损失，通过 1,401 个对数网格点复核每个预算的解析最优点。计算只需 Python 标准库。
+
+~~~powershell
+python experiments/chinchilla-compute-budget/run.py
+~~~
+
+**Windows CPU 实测。** 在 $6\times10^{20}$ FLOPs 的预算下，拟合最优点约为 14.48 亿参数、690.42 亿词元，估算损失为 2.3810。同一预算下，5 亿、20 亿和 40 亿参数方案的估算损失分别为 2.4194、2.3844 和 2.4145。把预算扩大到 4 倍和 16 倍后，解析解与网格最优点仍相差不到一个网格步长。这些数值来自论文拟合式的计算。
+
+## 自测题与答案
+
+先写出同一预算下 $D$ 与 $N$ 的关系，再回答预算变化时两者如何扩展。最后用第 4 节的对照和第 5 节的局限，说明结果适用在哪些条件下。
+
+<SelfCheck />

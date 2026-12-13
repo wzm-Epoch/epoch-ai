@@ -1,0 +1,183 @@
+{
+  "quiz": {
+    "id": "lora-quiz",
+    "paperId": "issue-12",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "rectangular-count",
+        "type": "single",
+        "prompt": "原权重有 8 行、12 列。使用 r=2 的 LoRA，只训练 A 和 B 时共有多少个参数？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "24 个"
+          },
+          {
+            "id": "b",
+            "label": "40 个"
+          },
+          {
+            "id": "c",
+            "label": "96 个"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "A 的大小是 2×12，B 的大小是 8×2，总数为 40。"
+      },
+      {
+        "id": "zero-init",
+        "type": "multiple",
+        "prompt": "若 A 随机初始化、B 初始化为零，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "初始低秩更新为零。"
+          },
+          {
+            "id": "b",
+            "label": "第一次反传给 A 的梯度取决于 B，因此为零。"
+          },
+          {
+            "id": "c",
+            "label": "第一次反传给 B 的梯度可能非零。"
+          },
+          {
+            "id": "d",
+            "label": "必须更新基础权重才能离开初始化。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "更新为 BA。B=0 令 A 的梯度为零，B 的梯度仍可经随机的 A 接收。"
+      },
+      {
+        "id": "objective",
+        "type": "single",
+        "prompt": "用 DPO 训练 LoRA 参数时，什么决定两份回答的偏好损失？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "LoRA 秩的数值本身"
+          },
+          {
+            "id": "b",
+            "label": "B 的参数总量"
+          },
+          {
+            "id": "c",
+            "label": "DPO 的成对对数概率比"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "DPO 定义如何从策略与参考策略的概率计算评分。LoRA 定义当前策略中能训练的参数。"
+      },
+      {
+        "id": "paper-scope",
+        "type": "single",
+        "prompt": "原论文表 4 的 91.7% 指什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "4.7M 参数 LoRA 在 MNLI 匹配域验证集的准确率"
+          },
+          {
+            "id": "b",
+            "label": "4.7M 参数 LoRA 在 WikiSQL 验证集的准确率"
+          },
+          {
+            "id": "c",
+            "label": "GPT-3 175B 全量微调在 MNLI 匹配域验证集的准确率"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "同一行的 WikiSQL 数字是 73.4%，全量微调的 MNLI-m 数字是 89.5%。"
+      },
+      {
+        "id": "rank-floor",
+        "type": "open",
+        "prompt": "为什么秩 1 实验拟合第二个目标时，RMSE 有 0.25 的下界？",
+        "sectionId": "python-practice",
+        "answer": "完整的目标更新有两条非零奇异值 3 与 2。秩 1 最优近似在 Frobenius 范数下舍掉第二条，残差范数为 2。矩阵共 64 个元素，RMSE 为 2/√64=0.25。",
+        "explanation": "先由输入覆盖全部基向量把预测误差对应到权重误差，再计算舍弃奇异值产生的误差。"
+      },
+      {
+        "id": "merge",
+        "type": "open",
+        "prompt": "部署固定的一组 A、B 时，为什么可以合并权重？如果要换任务，需要准备什么？",
+        "sectionId": "method",
+        "answer": "固定 A、B 时，矩阵乘法满足 W₀x+(α/r)B(Ax)=[W₀+(α/r)BA]x。换任务时，可用保存的基础权重和新的 A、B 重新合并。",
+        "explanation": "写出两个等价前向，并指出应保存可用于重新合并的基础权重。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "lora-mnli",
+      "title": "GPT-3 175B 在 MNLI-m 的准确率",
+      "summary": "比较全矩阵微调与表 4 的两项 LoRA 设置。括号标注 LoRA 的可训练参数量。",
+      "xLabel": "微调方式",
+      "yLabel": "MNLI 匹配域验证准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5.5 节，表 4",
+      "data": [
+        {
+          "label": "全量微调",
+          "value": 89.5
+        },
+        {
+          "label": "LoRA（4.7M）",
+          "value": 91.7
+        },
+        {
+          "label": "LoRA（37.7M）",
+          "value": 91.6
+        }
+      ]
+    },
+    {
+      "id": "lora-placement",
+      "title": "相同参数预算下的 WikiSQL 对照",
+      "summary": "第 7.1 节表 5 选取四种注意力投影布置。四种配置都使用约 18M 可训练参数，层内每个投影的秩随投影数量变化。",
+      "xLabel": "适配的注意力投影",
+      "yLabel": "WikiSQL 逻辑形式验证准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 7.1 节，表 5",
+      "data": [
+        {
+          "label": "Q · r=8",
+          "value": 70.4
+        },
+        {
+          "label": "V · r=8",
+          "value": 73
+        },
+        {
+          "label": "Q、V · r=4",
+          "value": 73.7
+        },
+        {
+          "label": "Q、K、V、O · r=2",
+          "value": 73.7
+        }
+      ]
+    }
+  ]
+}

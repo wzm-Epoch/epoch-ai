@@ -1,0 +1,29 @@
+{
+  "id": "switch-top1-routing",
+  "paperId": "issue-19",
+  "type": "teaching",
+  "title": "模拟 Top-1 路由、专家容量与溢出",
+  "stack": "Python 标准库",
+  "goal": "追踪每个词元的首选专家，核对接收计数、残差旁路、负载均衡损失和专家参数量。",
+  "source": "按 Switch Transformers 正式版第 2.1–2.2 节的 Top-1 规则与公式（3）–（6）构造教学数据。",
+  "datasetTerms": "使用 8 个确定性概率向量和 4 个标量专家，无需模型、外部数据、网络或第三方依赖。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "8 个词元、4 个专家，容量系数 1.0、1.5、2.0、2.5；负载均衡系数 0.01。参数计数示例用 512→2048→512 的两层权重。",
+  "metrics": "各专家首选数与接收数、溢出数、辅助损失、两个示例词元的残差输出、总专家参数与单词元激活专家参数。",
+  "expected": "容量系数 1.0 时请求 [5, 1, 2, 0]、接收 [2, 1, 2, 0]。提高至 2.5 后无溢出。",
+  "install": [
+    "python -m pip install -r experiments/switch-top1-routing/requirements.txt"
+  ],
+  "command": "python experiments/switch-top1-routing/run.py",
+  "sourceFile": "experiments/switch-top1-routing/run.py",
+  "requirementsFile": "experiments/switch-top1-routing/requirements.txt",
+  "run": {
+    "at": "2026-12-12T00:31:08.1455340+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/switch-top1-routing/run.py",
+    "config": "8 个词元、4 个专家，容量系数 1.0、1.5、2.0、2.5；负载均衡系数 0.01。参数计数示例用 512→2048→512 的两层权重。",
+    "seconds": 0.1437583,
+    "output": "Python 3.13.9｜标准库｜Switch Top-1 路由\n词元 Top-1：[0, 0, 0, 0, 0, 1, 2, 2]｜各专家请求：[5, 1, 2, 0]\nTop-1 比例 f：[0.625, 0.125, 0.25, 0.0]｜平均路由概率 P：[0.38125, 0.2125, 0.2875, 0.11875]\n辅助损失（α=0.01）：0.01346875｜均衡基准：0.01000000\n容量系数 1.0｜每专家容量=2｜接收=[2, 1, 2, 0]｜溢出=3\n简化残差输出｜首个被接收词元=2.4000｜首个溢出词元=3.0000\n容量系数 1.5｜每专家容量=3｜接收=[3, 1, 2, 0]｜溢出=2\n容量系数 2.0｜每专家容量=4｜接收=[4, 1, 2, 0]｜溢出=1\n容量系数 2.5｜每专家容量=5｜接收=[5, 1, 2, 0]｜溢出=0\n专家 FFN 参数｜共 8,388,608｜每个接收的词元激活 2,097,152"
+  }
+}

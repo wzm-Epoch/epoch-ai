@@ -1,0 +1,257 @@
+[
+  {
+    "issueNumber": 9,
+    "slug": "gpt-3",
+    "title": "GPT-3 · 上下文学习",
+    "goal": "接着 GPT-1 的因果语言模型，用同一个任务比较零、一和多个示例，辨认任务适配发生在输入还是训练中。",
+    "sourceUrl": "https://arxiv.org/abs/2005.14165",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "gpt-1"
+    ]
+  },
+  {
+    "issueNumber": 10,
+    "slug": "instructgpt",
+    "title": "InstructGPT · 人类反馈与指令跟随",
+    "goal": "沿用 GPT-3 的提示和候选回答，用一组人工排序串起监督微调、奖励模型与强化学习。",
+    "sourceUrl": "https://arxiv.org/abs/2203.02155",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "gpt-3"
+    ]
+  },
+  {
+    "issueNumber": 11,
+    "slug": "dpo",
+    "title": "DPO · 直接偏好优化",
+    "goal": "沿用同一组偏好对，手算一次 DPO 损失，解释当前模型与参考模型的对数概率如何进入公式。",
+    "sourceUrl": "https://arxiv.org/abs/2305.18290",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "instructgpt"
+    ]
+  },
+  {
+    "issueNumber": 12,
+    "slug": "lora",
+    "title": "LoRA · 低秩适配",
+    "goal": "接着前两期的训练问题，用小矩阵算低秩更新和可训练参数量，区分训练目标与参数更新方式。",
+    "sourceUrl": "https://arxiv.org/abs/2106.09685",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "transformer",
+      "dpo"
+    ]
+  },
+  {
+    "issueNumber": 13,
+    "slug": "rag",
+    "title": "RAG · 检索增强生成",
+    "goal": "回到 GPT-3 的上下文，用小型文档问答比较正确证据、错误证据和无证据三种输入。",
+    "sourceUrl": "https://arxiv.org/abs/2005.11401",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "gpt-3"
+    ]
+  },
+  {
+    "issueNumber": 14,
+    "slug": "flashattention",
+    "title": "FlashAttention · 精确注意力的计算效率",
+    "goal": "回看 Transformer 的 Q、K、V，用小矩阵验证分块在线 softmax 与标准注意力的输出一致，再检查显存读写。",
+    "sourceUrl": "https://arxiv.org/abs/2205.14135",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "transformer"
+    ]
+  },
+  {
+    "issueNumber": 15,
+    "slug": "deepseek-r1",
+    "title": "DeepSeek-R1 · 推理训练",
+    "goal": "结合 InstructGPT 与 DPO 的奖励和偏好知识，做可自动判分的数学题，比较 R1-Zero、R1 与蒸馏的训练路径。",
+    "sourceUrl": "https://arxiv.org/abs/2501.12948",
+    "stage": "大模型基础",
+    "prerequisiteSlugs": [
+      "instructgpt",
+      "dpo"
+    ]
+  },
+  {
+    "issueNumber": 16,
+    "slug": "chinchilla",
+    "title": "Chinchilla · 训练算力与数据规模",
+    "stage": "模型结构与训练规模",
+    "prerequisiteSlugs": [
+      "gpt-3"
+    ],
+    "goal": "固定训练算力，用计算量近似式比较参数数与训练词元数的几种组合，再核对论文中约等比例扩展的适用条件。",
+    "sourceUrl": "https://arxiv.org/abs/2203.15556"
+  },
+  {
+    "issueNumber": 17,
+    "slug": "roformer",
+    "title": "RoFormer · 旋转位置编码",
+    "stage": "模型结构与训练规模",
+    "prerequisiteSlugs": [
+      "transformer"
+    ],
+    "goal": "用二维向量手算旋转前后的 Q、K 点积，平移两个位置并检查相对位置不变时的结果。",
+    "sourceUrl": "https://arxiv.org/abs/2104.09864"
+  },
+  {
+    "issueNumber": 18,
+    "slug": "gqa",
+    "title": "GQA · 分组查询注意力",
+    "stage": "模型结构与训练规模",
+    "prerequisiteSlugs": [
+      "transformer",
+      "flashattention"
+    ],
+    "goal": "固定查询头数、头维和序列长度，逐项计算 MHA、GQA、MQA 的 KV 缓存大小并标出共享关系。",
+    "sourceUrl": "https://arxiv.org/abs/2305.13245"
+  },
+  {
+    "issueNumber": 19,
+    "slug": "switch-transformers",
+    "title": "Switch Transformers · 稀疏专家路由",
+    "stage": "模型结构与训练规模",
+    "prerequisiteSlugs": [
+      "transformer",
+      "chinchilla"
+    ],
+    "goal": "把一批词元分配给多个专家，手算 Top-1 路由和容量上限，区分总参数量、激活参数量与负载不均。",
+    "sourceUrl": "https://arxiv.org/abs/2101.03961"
+  },
+  {
+    "issueNumber": 20,
+    "slug": "qlora",
+    "title": "QLoRA · 量化基座与低秩微调",
+    "stage": "微调与推理效率",
+    "prerequisiteSlugs": [
+      "lora"
+    ],
+    "goal": "用小矩阵计算 4 位权重的重建误差，追踪冻结基座、LoRA 因子和量化元数据各自占用的空间。",
+    "sourceUrl": "https://arxiv.org/abs/2305.14314"
+  },
+  {
+    "issueNumber": 21,
+    "slug": "pagedattention",
+    "title": "PagedAttention · 推理服务的 KV 缓存",
+    "stage": "微调与推理效率",
+    "prerequisiteSlugs": [
+      "gqa",
+      "flashattention"
+    ],
+    "goal": "用长短不一的请求模拟连续预分配与分块管理，分别计算实际占用和块内空余。",
+    "sourceUrl": "https://arxiv.org/abs/2309.06180"
+  },
+  {
+    "issueNumber": 22,
+    "slug": "speculative-decoding",
+    "title": "Speculative Decoding · 草稿与验证",
+    "stage": "微调与推理效率",
+    "prerequisiteSlugs": [
+      "gpt-3",
+      "pagedattention"
+    ],
+    "goal": "用两个小词表分布手算接受概率与拒绝后的修正分布，用重复采样核对输出边际和接受率。",
+    "sourceUrl": "https://arxiv.org/abs/2211.17192"
+  },
+  {
+    "issueNumber": 23,
+    "slug": "dpr",
+    "title": "DPR · 稠密段落检索",
+    "stage": "检索与工具使用",
+    "prerequisiteSlugs": [
+      "rag"
+    ],
+    "goal": "沿用公告语料，比较关键词匹配和预设向量的排序，手算正负段落打分并检查同义改写的命中。",
+    "sourceUrl": "https://arxiv.org/abs/2004.04906"
+  },
+  {
+    "issueNumber": 24,
+    "slug": "beir",
+    "title": "BEIR · 跨语料检索评测",
+    "stage": "检索与工具使用",
+    "prerequisiteSlugs": [
+      "dpr"
+    ],
+    "goal": "在两种小语料上给相关性分级，手算 Recall@k 和 nDCG@k，观察不同指标怎样评价同一排名。",
+    "sourceUrl": "https://arxiv.org/abs/2104.08663"
+  },
+  {
+    "issueNumber": 25,
+    "slug": "lost-in-the-middle",
+    "title": "Lost in the Middle · 长上下文中的证据位置",
+    "stage": "检索与工具使用",
+    "prerequisiteSlugs": [
+      "rag",
+      "beir"
+    ],
+    "goal": "固定查询、证据和总长度，把正确公告分别移到开头、中间和末尾，比较答案正确率与引用位置。",
+    "sourceUrl": "https://arxiv.org/abs/2307.03172"
+  },
+  {
+    "issueNumber": 26,
+    "slug": "react-reasoning",
+    "title": "ReAct · 推理与工具调用",
+    "stage": "检索与工具使用",
+    "prerequisiteSlugs": [
+      "rag",
+      "lost-in-the-middle"
+    ],
+    "goal": "在离线公告库里比较一次检索和分步只读查询，记录证据、工具调用次数与最终答案。",
+    "sourceUrl": "https://arxiv.org/abs/2210.03629"
+  },
+  {
+    "issueNumber": 27,
+    "slug": "self-consistency",
+    "title": "Self-Consistency · 多样本推理投票",
+    "stage": "推理与评测",
+    "prerequisiteSlugs": [
+      "gpt-3",
+      "deepseek-r1"
+    ],
+    "goal": "在固定数学答案样本上比较单次正确率与多数投票正确率，检查错误答案集中时会怎样。",
+    "sourceUrl": "https://arxiv.org/abs/2203.11171"
+  },
+  {
+    "issueNumber": 28,
+    "slug": "process-supervision",
+    "title": "Let's Verify Step by Step · 过程监督",
+    "stage": "推理与评测",
+    "prerequisiteSlugs": [
+      "deepseek-r1",
+      "self-consistency"
+    ],
+    "goal": "沿用方程题，给答对却推错的解法标出第一个错误步骤，比较过程评分和最终答案评分产生的排序。",
+    "sourceUrl": "https://arxiv.org/abs/2305.20050"
+  },
+  {
+    "issueNumber": 29,
+    "slug": "test-time-compute",
+    "title": "Test-Time Compute · 推理预算分配",
+    "stage": "推理与评测",
+    "prerequisiteSlugs": [
+      "self-consistency",
+      "process-supervision"
+    ],
+    "goal": "固定总生成词元预算，用同一批易题和难题比较均匀采样与按难度分配，记录准确率与成本。",
+    "sourceUrl": "https://arxiv.org/abs/2408.03314"
+  },
+  {
+    "issueNumber": 30,
+    "slug": "helm",
+    "title": "HELM · 多场景、多指标评测",
+    "stage": "推理与评测",
+    "prerequisiteSlugs": [
+      "machine-learning",
+      "beir",
+      "test-time-compute"
+    ],
+    "goal": "为公告问答和可验证数学题统一输入与记录方式，同时报告准确率、扰动下的稳定性与推理成本。",
+    "sourceUrl": "https://arxiv.org/abs/2211.09110"
+  }
+]

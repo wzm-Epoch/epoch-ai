@@ -1,0 +1,183 @@
+{
+  "quiz": {
+    "id": "bert-quiz",
+    "paperId": "issue-7",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "original-token",
+        "type": "single",
+        "prompt": "「今天｜天气｜很好」的第 2 个位置被选中，并在输入中随机替换成「心情」。该位置的 MLM 标签是什么？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "天气"
+          },
+          {
+            "id": "b",
+            "label": "心情"
+          },
+          {
+            "id": "c",
+            "label": "很好"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "监督标签按被选位置从原序列提取。随机替换只改变送给模型的输入。"
+      },
+      {
+        "id": "mlm-positions",
+        "type": "multiple",
+        "prompt": "关于原始 BERT 的 MLM，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "约 15% 的 WordPiece 位置被选为预测目标。"
+          },
+          {
+            "id": "b",
+            "label": "80% 指被选位置中用 [MASK] 替换的比例。"
+          },
+          {
+            "id": "c",
+            "label": "保留原词元的被选位置也参与 MLM 损失。"
+          },
+          {
+            "id": "d",
+            "label": "[MASK] 词元会阻止该位置读取右侧输入。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "第一个比例的基准是输入词元，第二个比例的基准是被选位置。是否参与 MLM 损失由被选位置决定，右侧可见性由注意力掩码决定。"
+      },
+      {
+        "id": "readout",
+        "type": "single",
+        "prompt": "BERT 微调做抽取式问答时，模型怎样得到答案边界？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "由每个输入词元的最终表示得到起点和终点的分数。"
+          },
+          {
+            "id": "b",
+            "label": "只在 [CLS] 位置预测词表中的下一个词元。"
+          },
+          {
+            "id": "c",
+            "label": "用 NSP 二分类结果直接作为两个位置下标。"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "抽取式问答返回输入中较合适的一个片段，需要给输入位置分配答案起点与终点的分数。"
+      },
+      {
+        "id": "ablation",
+        "type": "single",
+        "prompt": "表 5 中 SQuAD 1.1 开发集 F1 从 No NSP 的 87.9 降到 LTR & No NSP 的 77.8。怎样解读？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "10.1 分的差距只由移除 NSP 引起。"
+          },
+          {
+            "id": "b",
+            "label": "差距来自设定的联合变化，其中包含训练目标和上下文限制。"
+          },
+          {
+            "id": "c",
+            "label": "77.8 是论文在 SQuAD 1.1 测试集上的最高 F1。"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "两行都省去 NSP。后者采用从左到右的语言建模，并在微调时仍限制注意力可见范围。两值来自开发集消融。"
+      },
+      {
+        "id": "paired-evaluation",
+        "type": "open",
+        "prompt": "为什么因果分支在本期配对测试中固定为 50%？双向分支是否一定能达到 100%？",
+        "sectionId": "python-practice",
+        "answer": "同一测试对中，遮盖位置可读的前缀完全相同，两个标签却相反。因果模型给出同样的预测，每对恰好答对一条。双向分支能看到右侧线索，仍须通过训练学到组合规则。",
+        "explanation": "同时解释配对测试的计数和可见信息与训练结果的区别。"
+      },
+      {
+        "id": "gpt-bert-target",
+        "type": "open",
+        "prompt": "给定「今天｜天气｜很好」，写出 GPT-1 和 BERT 怎样构造一次以「天气」为目标的预测。",
+        "sectionId": "roadmap-links",
+        "answer": "GPT-1 用「今天」位置的表示预测下一个词元「天气」，看不到后续词元。BERT 可以把「天气」替换成 [MASK]，在被遮盖的同一位置预测原词「天气」，同时读取「今天」与「很好」。",
+        "explanation": "写出预测的位置、输入中的词元和正确标签。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "bert-mnli-m",
+      "title": "MNLI 领域匹配测试集准确率",
+      "summary": "论文表 1 的 MNLI-m 列。BERT Large 的准确率为 86.7%，比表中的 OpenAI GPT 高 4.6 个百分点。",
+      "xLabel": "系统",
+      "yLabel": "MNLI-m 准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.1 节，表 1，MNLI-(m/mm) 的 m 列",
+      "data": [
+        {
+          "label": "OpenAI GPT",
+          "value": 82.1
+        },
+        {
+          "label": "BERT Base",
+          "value": 84.6
+        },
+        {
+          "label": "BERT Large",
+          "value": 86.7
+        }
+      ]
+    },
+    {
+      "id": "bert-squad-ablation",
+      "title": "预训练消融的 SQuAD 1.1 开发集 F1",
+      "summary": "论文表 5 中 BERT Base 为 88.5，仅移除 NSP 为 87.9，从左到右训练且省去 NSP 为 77.8。最后一项在微调时加入随机初始化的双向 LSTM，F1 为 84.9。",
+      "xLabel": "消融设置",
+      "yLabel": "SQuAD 1.1 开发集 F1",
+      "unit": "分",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5.1 节，表 5，SQuAD (F1) 列",
+      "data": [
+        {
+          "label": "BERT Base",
+          "value": 88.5
+        },
+        {
+          "label": "无 NSP",
+          "value": 87.9
+        },
+        {
+          "label": "从左到右、无 NSP",
+          "value": 77.8
+        },
+        {
+          "label": "从左到右、无 NSP、加 BiLSTM",
+          "value": 84.9
+        }
+      ]
+    }
+  ]
+}

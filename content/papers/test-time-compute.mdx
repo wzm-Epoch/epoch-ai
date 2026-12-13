@@ -1,0 +1,123 @@
+---
+schemaVersion: 1
+paperId: "issue-29"
+slug: "test-time-compute"
+issueNumber: 29
+title: "Test-Time Compute · 推理预算分配"
+englishTitle: "Scaling LLM Test-Time Compute Optimally Can Be More Effective than Scaling Parameters for Reasoning"
+authors: ["Charlie Snell","Jaehoon Lee","Kelvin Xu","Aviral Kumar"]
+year: 2025
+venue: "ICLR 2025"
+sourceUrl: "https://arxiv.org/abs/2408.03314"
+summary: "在固定生成预算下比较不同题目的候选用量，并阅读论文中按难度选搜索方法和与扩大模型配平算力的实验。"
+topicIds: ["optimization","natural-language-processing","deep-learning"]
+difficulty: 5
+minutes: 115
+studyMinutes: [10,15,35,20,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2408.03314", type: "paper" }
+  - { refId: "primary", name: "Snell 等 · ICLR 2025 论文", url: "https://openreview.net/pdf/c6b1928c3af73839a4844529a49346b199cffc28.pdf#page=1", type: "paper" }
+prerequisiteIds: ["issue-27","issue-28"]
+experimentIds: ["test-time-budget"]
+quizId: "test-time-compute-quiz"
+---
+
+## 论文信息与原文
+
+Snell 等在 ICLR 2025 比较并行生成、顺序修订与使用过程验证器搜索。第 3 节讨论怎样根据题目难度选择方法，第 5–7 节给出修订、搜索与预训练算力的对照。本文以会议版的图号为准。
+
+<Citation refId="primary" locator="第 3 节，第 5–7 节，图 1" />
+
+## 前置知识
+
+- 回看[第 27 期 · Self-Consistency](/papers/self-consistency/#method)，练习从多个独立样本的最终答案选一个候选。
+- 回看[第 28 期 · 过程监督](/papers/process-supervision/#method)，说明如何用过程分比较多条解法，也要看验证器的误判。
+- 约定预算单位。论文先用生成预算分析，再在特定假设下匹配 FLOPs。本期脚本给每个候选固定的教学词元成本。
+
+## 研究动机
+
+额外推理成本可以用于生成新解、修订旧解或在逐步评分下搜索。题目难度、第一份答案质量、候选间多样性和验证器可靠性都会影响收益。把每个问题的计算方式固定为一个方案，会错过某些难度区间中更合适的做法。
+
+<Citation refId="primary" locator="第 1–3 节" />
+
+## 核心方法与公式
+
+### 根据题目难度选推理方法
+
+并行 best-of-N 独立生成几个完整解，再用验证器挑选。顺序修订让后一个答案参考先前解法。束搜索可以用过程分保留较好的部分轨迹，继续扩展它们。论文用基础模型成功率相关的难度分箱来分析这些方案。oracle 难度来自已知正确性，实际推理时还要估计难度。所谓计算最优，是在给定预算和候选策略下选对题目表现更好的配置。
+
+### 总预算固定时的教学分配
+
+设第 $i$ 题用 $n_i$ 个候选，成本函数为 $c_i(n_i)$。在教学例子中，可把选择写成
+
+$$
+\max_{n_1,\ldots,n_m}\sum_{i=1}^m \Pr(\widehat y_i(n_i)=y_i),\qquad
+\sum_{i=1}^m c_i(n_i)\le B.
+$$
+
+这里 $y_i$ 是标准答案，$\widehat y_i(n_i)$ 是用验证器从前 $n_i$ 个候选选出的答案。合成实验把成本定为 $20n_i$，提前固定候选及得分。两道易题和两道难题共用 160 教学词元，均分时每题 2 个，另一配置给易题各 1 个、难题各 3 个。论文的主要选择是在给定预算下比较同题的策略，脚本进一步练习跨题如何分配总额。
+
+<LessonDemo id="test-time-allocation" />
+
+### 验证器能限制额外采样的收益
+
+若新增候选由验证器给高分，却给出错误答案，增加采样可能改变赢家并降低正确率。应同时记录候选中是否存在正解，以及验证器是否把正解选到首位。
+
+<LessonDemo id="test-time-verifier-error" />
+
+<Citation refId="primary" locator="第 3 节，第 5–6 节" />
+
+## 实验与结果
+
+图 1 左上角显示，在论文测试的顺序修订中，按难度选择方法可用约四分之一的计算量超过固定 best-of-N 的某些配置。右侧则在同等总 FLOPs 下比较给小模型追加推理计算和使用约 14 倍参数的模型。下面取推理词元与预训练词元之比约为 1 的一组。
+
+<PaperChart id="test-time-revision-relative" />
+
+在这个设置中，修订方案的小模型在易、中、难题上的相对准确率差分别为 +16.7%、+3.5%、−11.8%。过程验证器搜索对应 +2.2%、−35.6%、−35.3%。正值表示小模型方案更高。这些是相对于图中大模型基线的比例变化，读数时与百分点区分。
+
+<PaperChart id="test-time-search-relative" />
+
+<Citation refId="primary" locator="图 1 右侧，第 7 节" />
+
+## 局限
+
+- oracle 难度依赖知道答案，实际方案可能错分。评测必须记录分箱依据，是外部标注、估计成功率，还是验证器分数。
+- 固定候选数不保证不同方案的实际计算相同。词元长度、重复前缀、验证开销、硬件吞吐都可能改变实际预算。
+- 论文中的配平依赖预训练与推理词元量的设定。更改模型、负载和题目难度后要另做比较。
+
+<Citation refId="primary" locator="第 3.2 节，第 7–8 节" />
+
+## 学习路线联系
+
+- 回到[第 28 期 · 过程监督](/papers/process-supervision/#method)，保持候选不变，仅改变验证分，检查最有把握的错解是否会挤掉正解。
+- 下一期[第 30 期 · HELM](/papers/helm/)会把准确率和成本放进任务矩阵。这里的预算口径可以成为其中一列。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 复习投票与过程评分 | 写出两种选择依据 |
+| 10–25 分钟 | 读难度分箱与评价设置 | 区分 oracle 和可用估计 |
+| 25–60 分钟 | 比较并行、修订与搜索 | 画出各方法用预算的位置 |
+| 60–80 分钟 | 读图 1 右侧的配平实验 | 解释相对值和适用条件 |
+| 80–100 分钟 | 运行固定预算脚本 | 复核三组预算一致 |
+| 100–115 分钟 | 完成自测 | 识别候选覆盖和验证器选择错误 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/test-time-budget/)。对相同的四题和候选排名，比较均匀分配、偏向难题和偏向易题三种方法。
+
+~~~powershell
+python experiments/test-time-budget/run.py
+~~~
+
+**Windows CPU 实测。** 三种配置都消耗 160 教学词元。均匀分配答对 3/4，倾向难题答对 4/4，倾向易题答对 2/4。
+
+## 自测题与答案
+
+比较结果时核对两边的总生成成本。出现错解时再分辨正解有没有进入候选以及是否被选中。
+
+<SelfCheck />

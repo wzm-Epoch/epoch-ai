@@ -1,0 +1,29 @@
+{
+  "id": "gpt3-context-examples",
+  "paperId": "issue-9",
+  "type": "teaching",
+  "title": "同一问题的零样本、单样本与少样本预测",
+  "stack": "Python 标准库",
+  "goal": "给同一位移任务提供零、一和多个含噪示例，观察固定判别器怎样改变预测和置信度。",
+  "source": "脚本生成模 4 的位移任务、候选标签和噪声示例。",
+  "datasetTerms": "脚本使用合成数据，无需下载模型、语料或第三方依赖。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "四类模 4 位移任务，每个阶段共享查询和示例前缀。每条例题以 25% 概率随机改为其他标签，查询干净。用同一贝叶斯判别器对比 0、1、4 和 8 个示例，平票使用同一随机顺序。种子 17、42、73，每种子 4,096 个任务。",
+  "metrics": "每种子的正确数、汇总准确率、正确标签的平均负对数概率。",
+  "expected": "零样本时四类后验相同。噪声示例可能误导单样本预测，平均而言多个示例有助于恢复隐含位移。",
+  "install": [
+    "python -m pip install -r experiments/gpt3-context-examples/requirements.txt"
+  ],
+  "command": "python experiments/gpt3-context-examples/run.py",
+  "sourceFile": "experiments/gpt3-context-examples/run.py",
+  "requirementsFile": "experiments/gpt3-context-examples/requirements.txt",
+  "run": {
+    "at": "2026-12-04T23:46:57.6130166+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · Python 标准库",
+    "command": "python experiments/gpt3-context-examples/run.py",
+    "config": "四类模 4 位移任务，每个阶段共享查询和示例前缀。每条例题以 25% 概率随机改为其他标签，查询干净。用同一贝叶斯判别器对比 0、1、4 和 8 个示例，平票使用同一随机顺序。种子 17、42、73，每种子 4,096 个任务。",
+    "seconds": 0.6280654,
+    "output": "Python 3.13.9｜仅标准库｜每种子 4096 个独立任务\n同一查询：输入 2，示例前缀来自 [0→1, 1→3, 3→1]\n示例 0 个｜候选标签 [2, 3, 0, 1]｜最高后验 25.00%\n示例 1 个｜候选标签 [3]｜最高后验 75.00%\n示例 3 个｜候选标签 [0]｜最高后验 88.04%\n种子｜0 个正确数｜1 个正确数｜4 个正确数｜8 个正确数\n17｜1028｜3065｜3756｜4043\n42｜1040｜3098｜3750｜4023\n73｜1055｜3100｜3765｜4033\n示例数｜汇总正确率｜平均交叉熵（比特）\n0｜25.42%｜2.0000\n1｜75.38%｜1.1954\n4｜91.72%｜0.3205\n8｜98.46%｜0.0577"
+  }
+}

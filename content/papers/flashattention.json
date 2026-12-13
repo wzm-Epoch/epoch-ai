@@ -1,0 +1,171 @@
+{
+  "quiz": {
+    "id": "flashattention-quiz",
+    "paperId": "issue-14",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "rescale",
+        "type": "single",
+        "prompt": "当旧的最大分数是 ln 2，第二块让最大分数变成 ln 4 时，旧的分母和加权和各乘多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "2"
+          },
+          {
+            "id": "b",
+            "label": "1/2"
+          },
+          {
+            "id": "c",
+            "label": "1/4"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "旧权重从以 ln 2 为基准切换到以 ln 4 为基准，所以两种累计量都乘 exp(ln 2−ln 4)=1/2。"
+      },
+      {
+        "id": "algorithm",
+        "type": "multiple",
+        "prompt": "关于原论文的稠密 FlashAttention，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "保留原来被允许参与注意力的位置。"
+          },
+          {
+            "id": "b",
+            "label": "用分块在片上计算分数和概率。"
+          },
+          {
+            "id": "c",
+            "label": "反向传播可以从保存的统计量与 Q、K、V 局部重算。"
+          },
+          {
+            "id": "d",
+            "label": "把稠密注意力的 FLOPs 改为随序列长度线性增长。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "原版精确算法优化计算顺序、分块与 I/O；稠密注意力的主要算术量仍是 Θ(N²d)。"
+      },
+      {
+        "id": "measure",
+        "type": "single",
+        "prompt": "原论文图 2 左的 4.4 GB 指什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "FlashAttention 前向和反向的 HBM 读写量"
+          },
+          {
+            "id": "b",
+            "label": "训练整个模型所需的显存峰值"
+          },
+          {
+            "id": "c",
+            "label": "教学脚本中 NumPy 数组的内存占用"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "该图的工作负载是 GPT-2 medium 注意力的前向加反向，HBM R/W 表示流量。"
+      },
+      {
+        "id": "score-tile",
+        "type": "single",
+        "prompt": "序列长 129，查询块为 16 行，KV 块宽为 7。一个完整分数分块有多少元素？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "16,641"
+          },
+          {
+            "id": "b",
+            "label": "512"
+          },
+          {
+            "id": "c",
+            "label": "112"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "分数分块由一个查询块与一个键块相乘得到，最多有 16×7 个分数。"
+      },
+      {
+        "id": "average",
+        "type": "open",
+        "prompt": "为什么对两个分块分别做 softmax 后，不能简单平均它们的输出？",
+        "sectionId": "method",
+        "answer": "各块自己的 softmax 分母不同。全局输出要先将各块的指数分母和加权和重标定到相同最大值，再用全局加权和除以全局分母。",
+        "explanation": "用两个分块各自的指数分母说明它们对最终输出的权重。"
+      },
+      {
+        "id": "mask-future",
+        "type": "open",
+        "prompt": "在因果注意力里，修改位置 t 之后的 V，为什么不会改变位置 t 的输出？",
+        "sectionId": "python-practice",
+        "answer": "因果掩码对所有 j>t 的分数置为负无穷，softmax 对这些位置赋零权重。它们对应的 V 不参与位置 t 的加权和。",
+        "explanation": "指出是由掩码和零权重保证，并说明分块也必须使用同一掩码。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "flashattention-hbm",
+      "title": "注意力前向与反向的 HBM 读写量",
+      "summary": "论文图 2 左的 GPT-2 medium 注意力测试，A100、序列长 1024、头维 64、16 个头、批量 64。",
+      "xLabel": "注意力实现",
+      "yLabel": "HBM 读写量",
+      "unit": "GB",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.2 节，图 2 左",
+      "data": [
+        {
+          "label": "标准注意力",
+          "value": 40.3
+        },
+        {
+          "label": "FlashAttention",
+          "value": 4.4
+        }
+      ]
+    },
+    {
+      "id": "flashattention-runtime",
+      "title": "注意力前向与反向的用时",
+      "summary": "与 HBM 读写量使用同一负载。时长只覆盖论文测量的注意力计算。",
+      "xLabel": "注意力实现",
+      "yLabel": "时长",
+      "unit": "ms",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.2 节，图 2 左",
+      "data": [
+        {
+          "label": "标准注意力",
+          "value": 41.7
+        },
+        {
+          "label": "FlashAttention",
+          "value": 7.3
+        }
+      ]
+    }
+  ]
+}

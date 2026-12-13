@@ -1,0 +1,120 @@
+---
+schemaVersion: 1
+paperId: "issue-28"
+slug: "process-supervision"
+issueNumber: 28
+title: "Let's Verify Step by Step · 过程监督"
+englishTitle: "Let's Verify Step by Step"
+authors: ["Hunter Lightman","Vineet Kosaraju","Yura Burda","Harri Edwards","Bowen Baker","Teddy Lee","Jan Leike","John Schulman","Ilya Sutskever","Karl Cobbe"]
+year: 2024
+venue: "ICLR 2024"
+sourceUrl: "https://arxiv.org/abs/2305.20050"
+summary: "给方程解答逐步标注有效性，定位第一个错误，比较只看终答的评分与用过程奖励模型选解。"
+topicIds: ["deep-learning","optimization","natural-language-processing"]
+difficulty: 4
+minutes: 105
+studyMinutes: [10,15,30,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2305.20050", type: "paper" }
+  - { refId: "primary", name: "Lightman 等 · 论文全文", url: "https://arxiv.org/pdf/2305.20050", type: "paper" }
+prerequisiteIds: ["issue-15","issue-27"]
+experimentIds: ["process-supervision-step-audit"]
+quizId: "process-supervision-quiz"
+---
+
+## 论文信息与原文
+
+Lightman 等比较了用最终答案训练的结果奖励模型 ORM 和用逐步标签训练的过程奖励模型 PRM。第 3 节给出大规模实验和 best-of-N 排序，第 5 节讨论在其他数学与科学题上的表现。
+
+<Citation refId="primary" locator="第 3 节，图 3，第 5 节，表 1" />
+
+## 前置知识
+
+- 复习[第 27 期 · Self-Consistency](/papers/self-consistency/#method)。票数汇总以答案为单位，多个步骤不同的轨迹可能落到同一答案。
+- 复习[第 15 期 · DeepSeek-R1](/papers/deepseek-r1/#method)的可验证奖励。逐步标注需要更细的判断，例如一步变换是否保留方程解集。
+- 了解 best-of-N。先从生成器取 N 条候选，用评分器选最好的一条，最后由独立标签测获选答案。
+
+## 研究动机
+
+模型可能通过碰巧抵消的错误获得正确答案。仅标最终正确会让这种候选与全程正确的解法得同一标签。过程监督给中间步骤额外标签，使训练信号能指出错误出现在哪一步，也让评分器有机会在选解时区分两者。
+
+<Citation refId="primary" locator="第 1–2 节" />
+
+## 核心方法与公式
+
+### 逐步标注与首个错误
+
+大规模实验要求人工标注候选步骤的正、负或中性。合理但推进有限的步骤可标中性，明显错误的步骤给负标记。论文的标注流程可以在发现首个错误后结束。观察最早的坏步骤，可以把「整条有误」落实成一项可查的变换。
+
+**教学解释。** 题目是 $2x+4=10$。正确解依次得 $2x=6$ 和 $x=3$。若先写 $2x=5$，第一步已经改变了解集。再把 $2x=5$ 写成 $x=3$，第二步也错误，但最终数值碰巧与真值相同。
+
+<LessonDemo id="process-first-error" />
+
+### 用过程分从候选里选解
+
+令 $p_t$ 为评分器看到第 $t$ 步及其前缀后分配给该步的合格概率。论文的一种聚合方式为乘积
+
+$$
+S_{\mathrm{process}}(z)=\prod_{t=1}^{T}p_t.
+$$
+
+大规模主结果用正或中性概率作为合格概率。附录还比较了取最小值、把中性标为负类等设置。乘积会让一个低分步骤直接拉低整条候选，也可能随步数累积下降。教学脚本预设步骤概率，使用精确有理数核对标签，然后分别按末步正确与乘积比较候选。
+
+<LessonDemo id="process-score-product" />
+
+<Citation refId="primary" locator="第 3.2–3.4 节，附录 B–C，表 4" />
+
+## 实验与结果
+
+图 3 在保留的 500 道 MATH 测试题上给出 best-of-1860。ORM 选解为 72.4%，PRM 为 78.2%，答案投票为 69.6%。这些数字度量从每题 1,860 个候选中选解后的正确率。
+
+<PaperChart id="process-math-best-of" />
+
+表 1 的分布外结果汇总 234 道题，包含近期的 AP 微积分、化学、物理和 AMC 题。ORM 为 63.8%，PRM 为 72.9%，投票为 61.3%。不同考试的最佳方法和提升幅度需要按行核对，例如 AP 物理的投票为 82.2%。
+
+<PaperChart id="process-ood-stem" />
+
+<Citation refId="primary" locator="第 3.4 节图 3，第 5 节表 1，附录 A.2" />
+
+## 局限
+
+- 逐步标注需要人力和一致的评分标准。复杂自然语言步骤可能可接受却很难给出唯一标签。
+- 最优候选必须先由生成器产生。评分器从充满近似答案的候选中挑选，也可能偏爱能骗过验证的错误解法。
+- 大规模比较的两种训练方式和数据来源未完全对齐，论文用小规模受控实验补充主要结论。读 78.2% 时要保留模型、子集与候选预算。
+
+<Citation refId="primary" locator="第 2 节，第 3–4 节，第 6 节" />
+
+## 学习路线联系
+
+- 用[第 27 期 · Self-Consistency](/papers/self-consistency/#method)的固定方程先选出多数答案，再查看获选轨迹是否还有错误步骤。
+- 下一期[第 29 期 · Test-Time Compute](/papers/test-time-compute/)会用验证器评分选择候选，同时改变每道题的候选预算。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 复习方程等价变换 | 区分过程有效和末步答案正确 |
+| 10–25 分钟 | 读人工标注规则 | 标出正、中性与负的区别 |
+| 25–55 分钟 | 手标三条轨迹并计算乘积 | 找出错误抵消和首个错误 |
+| 55–70 分钟 | 对照 MATH 与域外结果 | 说明样本数和选解方式 |
+| 70–90 分钟 | 运行逐步审计脚本 | 核对结果同分时的过程排名 |
+| 90–105 分钟 | 完成自测 | 解释概率乘积对低分步骤的敏感性 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/process-supervision-step-audit/)。逐步判断相邻方程是否有同一解集，打印首个错误，再比较只看终答和按过程分择优的结果。
+
+~~~powershell
+python experiments/process-supervision-step-audit/run.py
+~~~
+
+**Windows CPU 实测。** 全程正确和错误抵消都给出 x=3，因此结果评分并列。过程分分别为 0.9408、0.0600。末步出错的首个错误在第 2 步。
+
+## 自测题与答案
+
+先从原题检查第一步，再依次检查相邻两个方程。最终答案另用原方程复核。
+
+<SelfCheck />

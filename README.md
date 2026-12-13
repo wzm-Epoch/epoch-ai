@@ -1,6 +1,6 @@
 # EPOCH AI
 
-个人使用的中文 AI 论文研读站。可以按学习路线读经典论文、运行 Python 教学实验、自测并复习错题。论文正文和题组保存在项目文件中，学习档案保存在当前浏览器。
+个人使用的中文 AI 论文研读站。可以按学习路线读经典论文、在网页或本机运行教学实验、自测并复习错题。论文正文和题组保存在项目文件中，学习档案保存在当前浏览器。
 
 ## 在线阅读
 
@@ -22,9 +22,15 @@ npm.cmd start
 ## 学习流程
 
 - 首页首次进入指向第 01 期。目录可跳到十节中的任意一节。用「标为已读」记录已完成章节，网站会另存最近阅读位置。
-- 实验中心提供数据出处、依赖、源码、运行命令和本机实测输出。Python 在本机运行，实验页可手动保存状态、笔记和指标。
+- 实验中心标出可在网页运行的项目。实验页提供数据出处、依赖、Python 源码、运行命令和本机基准。网页结果可复制到「我的运行记录」，与状态、笔记和指标一起保存。
 - 客观题提交后自动计分。多选题要求完全匹配，开放题提供参考答案供自检。学习档案保留每次提交及当时的判分和题组版本。
 - 导入 JSON 会先校验文件并显示当前档案与备份摘要。确认恢复后，备份整体替换当前档案。
+
+## 网页实验
+
+前 30 期中，第 02 期 XOR、第 05 期 Transformer 和第 08–30 期支持浏览器调参和运行。网页使用各期的小样本、公式或模拟来计算核心指标。RoBERTa 和推测采样的网页模拟使用独立的固定随机序列，FlashAttention 使用确定的小矩阵对比分块和稠密算法。Python 脚本包含各期的完整教学对照。
+
+第 01 期决策树、第 03 期 LeNet、第 04 期 ResNet、第 06 期 GPT‑1 和第 07 期 BERT 通过本机 Python 运行，论文页提供对应的交互演示。
 
 ## Python 实验
 
@@ -39,6 +45,30 @@ python -m venv .venv
 .\.venv\Scripts\python.exe experiments/xor/run.py
 .\.venv\Scripts\python.exe experiments/transformer-attention/run.py
 .\.venv\Scripts\python.exe experiments/gpt1-transfer/run.py
+.\.venv\Scripts\python.exe experiments/bert-masked-context/run.py
+.\.venv\Scripts\python.exe experiments/roberta-mask-coverage/run.py
+.\.venv\Scripts\python.exe experiments/gpt3-context-examples/run.py
+.\.venv\Scripts\python.exe experiments/instructgpt-preferences/run.py
+.\.venv\Scripts\python.exe experiments/dpo-preference-pairs/run.py
+.\.venv\Scripts\python.exe experiments/lora-rank-update/run.py
+.\.venv\Scripts\python.exe experiments/rag-evidence-check/run.py
+.\.venv\Scripts\python.exe experiments/flashattention-online-softmax/run.py
+.\.venv\Scripts\python.exe experiments/r1-verifiable-rewards/run.py
+.\.venv\Scripts\python.exe experiments/chinchilla-compute-budget/run.py
+.\.venv\Scripts\python.exe experiments/roformer-rotary-position/run.py
+.\.venv\Scripts\python.exe experiments/gqa-kv-cache/run.py
+.\.venv\Scripts\python.exe experiments/switch-top1-routing/run.py
+.\.venv\Scripts\python.exe experiments/qlora-nf4-adapters/run.py
+.\.venv\Scripts\python.exe experiments/pagedattention-block-cache/run.py
+.\.venv\Scripts\python.exe experiments/speculative-sampling/run.py
+.\.venv\Scripts\python.exe experiments/dpr-notice-ranking/run.py
+.\.venv\Scripts\python.exe experiments/beir-ranking-metrics/run.py
+.\.venv\Scripts\python.exe experiments/lost-in-middle-notices/run.py
+.\.venv\Scripts\python.exe experiments/react-notice-tool-loop/run.py
+.\.venv\Scripts\python.exe experiments/self-consistency-voting/run.py
+.\.venv\Scripts\python.exe experiments/process-supervision-step-audit/run.py
+.\.venv\Scripts\python.exe experiments/test-time-budget/run.py
+.\.venv\Scripts\python.exe experiments/helm-scenario-audit/run.py
 .\.venv\Scripts\python.exe experiments/lenet-mnist/run.py --quick
 .\.venv\Scripts\python.exe experiments/resnet-mnist/run.py --quick
 ```
@@ -47,7 +77,7 @@ LeNet 和 ResNet 首次运行下载 MNIST 到 `experiments/data/`。各期实测
 
 ## 内容维护
 
-`content/papers/` 保存每期 MDX 和同名 JSON，`experiments/<id>/` 保存实验设置与脚本。主题、路线和更新记录分别存于 `content/topics.json`、`content/roadmap.json` 和 `content/updates.json`。构建生成 `src/generated/`、实验下载文件及 `out/`。
+`content/papers/` 保存每期 MDX 和同名 JSON，`experiments/<id>/` 保存实验设置与脚本。主题、已发布路线与更新记录分别存于 `content/topics.json`、`content/roadmap.json` 和 `content/updates.json`。[后续研读计划](content/planned-roadmap.json) 记录期号、主题分组 `stage`、先修论文 `prerequisiteSlugs`、原论文和计划练习。发布时沿用计划里的 `slug`，学习路线页会自动将该期显示为已发布。构建生成 `src/generated/`、实验下载文件及 `out/`。
 
 1. 新一期使用新期号、`paperId`、`slug`、实验和题组 ID。沿用现有稿件的十节标题及顺序，以 `draft` 起稿。已发布的站内路径和 ID 应一直保留。
 2. 核对论文事实及引用定位，用「教学解释」标明简化，用「复现实验」标明教学或原论文复现及运行状态。稿件支持 Markdown、数学公式、带定位的原文引用、数据图表和自测组件。

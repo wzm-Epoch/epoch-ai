@@ -1,0 +1,160 @@
+---
+schemaVersion: 1
+paperId: "issue-15"
+slug: "deepseek-r1"
+issueNumber: 15
+title: "DeepSeek-R1 与可验证的推理奖励"
+englishTitle: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"
+authors: ["DeepSeek-AI"]
+year: 2025
+venue: "技术报告 v2 · 同一研究发表于 Nature"
+sourceUrl: "https://arxiv.org/html/2501.12948v2"
+summary: "用可自动判分的方程拆开答案分、格式分与组内优势，比较 R1-Zero、R1 和蒸馏的训练路径。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-11T19:27:00+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "DeepSeek-AI · 技术报告 v2（含附录）", url: "https://arxiv.org/html/2501.12948v2", type: "paper" }
+  - { refId: "journal", name: "Nature · DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12443585/", type: "publisher" }
+  - { refId: "chinese", name: "Random Area · 技术报告 v2 简体中文译稿", url: "https://randomarea.com/deepseek-r1-v2/", type: "secondary" }
+prerequisiteIds: ["issue-10", "issue-11"]
+experimentIds: ["r1-verifiable-rewards"]
+quizId: "deepseek-r1-quiz"
+---
+
+## 论文信息与原文
+
+DeepSeek-AI 于 2025 年发布 R1 技术报告，同一研究发表于 Nature。本站用 2026 年修订的 arXiv v2 核对章节、图表和数值。先看图 2 的整体训练流程，再读第 2 节的 R1-Zero，标出哪些阶段从模型采样、哪些阶段用筛过的输出做监督微调。完整作者名单见原文。
+
+[阅读技术报告 v2 中文译稿](https://randomarea.com/deepseek-r1-v2/) · [阅读 Nature 发表版](https://pmc.ncbi.nlm.nih.gov/articles/PMC12443585/)
+
+<Citation refId="primary" locator="摘要、第 2–3 节、图 2" />
+
+## 前置知识
+
+- **监督微调与强化学习。** 回看[第 10 期 · InstructGPT](/papers/instructgpt/#method)。SFT 用目标答案训练生成策略。强化学习对采样回答打分，再更新生成策略。
+- **固定偏好对。** 回看[第 11 期 · DPO](/papers/dpo/#method)。DPO 优化同一提示下胜者相对败者的对数概率差。GRPO 的输入是采样得到的一组回答及其各自奖励。
+- **均值与标准差。** 先从每个奖励减去同组均值，再按组内标准差缩放。本期手算使用总体标准差。
+
+## 研究动机
+
+当题目有唯一可核对的答案，可以直接用规则检验最终输出。以 $3x+5=41$ 为例，标准答案为 12。答对得 1 分，答错得 0 分。再定义「推导」与「答案」两行结构，给符合输出结构的回答一个独立的格式分。这样能自动比较多份候选，也能看清各项规则覆盖了什么。
+
+下面比较四种提交。给出正确结果却写错推导的候选，仍可同时满足答案和格式规则。将格式权重调到 1.5，再比较只给出「12」和格式合规但答「13」的两个候选。
+
+<LessonDemo id="r1-verify-answer" />
+
+<Citation refId="primary" locator="第 2.2 节，正确性与格式奖励" />
+
+## 核心方法与公式
+
+### 4.1 R1-Zero 和同题组内比较
+
+R1-Zero 从已预训练的 DeepSeek-V3-Base 直接做强化学习，后训练阶段跳过 SFT。数学任务可以用确定的最终答案打分，格式奖励则检查输出结构。R1-Zero 在推理任务上使用这些规则奖励。
+
+对同一个提示，从更新前的采样策略取 $G$ 个回答并获得奖励 $r_1,\dots,r_G$。GRPO 的组内优势由报告写作
+
+$$
+A_i = \frac{r_i-\operatorname{mean}(r_1,\ldots,r_G)}
+{\operatorname{std}(r_1,\ldots,r_G)}.
+$$
+
+比如奖励为 $[1,0,0,0]$，均值为 $1/4$，总体标准差为 $\sqrt{3}/4$，答对的优势约为 $1.7321$，三份答错的优势各约为 $-0.5774$。如果同组全对或全错，奖励相同，教学示例将这些优势记作 0。
+
+训练目标用这个优势为更新加权，裁剪项比较当前策略与生成该批样本的旧策略，KL 项约束它偏离参考策略的程度。组内奖励提供比较基线，省去单独学习价值基线的模型。v2 报告中的 R1-Zero 实验每 400 步更新一次 KL 参考模型，读流程时应区分这份定期更新的参考与产生一批候选的旧策略。
+
+<LessonDemo id="r1-group-advantages" />
+
+<Citation refId="primary" locator="第 2.1–2.2 节，公式（1）–（4），附录 A.3" />
+
+### 4.2 R1 的多阶段后训练
+
+1. **冷启动 SFT。** 用筛过的可读推理样本微调 DeepSeek-V3-Base，使起始策略能按较稳定的格式输出。
+2. **面向推理的强化学习。** 在可验证任务上提高推理表现，并用语言一致性信号缓解回答中的语言混杂。
+3. **拒绝采样与再做 SFT。** 从前一阶段的检查点采样，按正确性和可读性筛选。将推理样本与写作、问答等一般任务样本一起用于监督微调。
+4. **第二阶段强化学习。** 继续训练推理，并在一般任务上引入学习得到的奖励模型，兼顾回答的有用性与安全要求。
+
+拒绝采样筛选的是后来可作示范的回答。组内优势则用包括低分样本在内的整组奖励来决定更新信号。
+
+<Citation refId="primary" locator="第 3 节、图 2、附录 B.3–B.4" />
+
+### 4.3 蒸馏使用教师产生的文本样本
+
+报告的蒸馏实验用挑选后的约 80 万条样本，对已有的 Qwen 或 Llama 小模型做 SFT。学生学习给定提示时生成筛选后的回答文本。报告中的学生训练流程只包含这一步 SFT。若把上面方程的正确回答及其推导作为学生的目标文本，就得到了可以类比的监督样本。
+
+<Citation refId="primary" locator="附录 F，蒸馏样本与学生训练" />
+
+## 实验与结果
+
+### 5.1 单次回答的正确率
+
+技术报告 v2 的图 1(a) 中，R1-Zero 在 AIME 2024 上的平均 Pass@1 从 **15.6%** 到 **77.9%**。表 3 给出最终 R1 的 **79.8%**。Pass@1 估计随机取一份回答时答对的概率，研究中可以通过每题采样多份回答求平均来稳定估计。若用同一题的多份答案选出一个共识再判分，则应说明采用了投票口径。
+
+<PaperChart id="r1-zero-training" />
+
+<Citation refId="primary" locator="第 2.3 节图 1(a)、第 3 节表 3、附录 D.1" />
+
+### 5.2 同一个 32B 基座的两种后训练
+
+报告附录的实验以 Qwen2.5-32B-Base 为起点。直接强化学习得到的 Qwen2.5-32B-Zero 在 AIME 2024 上的 Pass@1 为 **47.0%**；使用 R1 筛选样本蒸馏的版本为 **72.6%**。比较的是论文中两套具体训练流程，监督来源与训练配方都有差异。读这组数值时同时记录基座、教师样本和评测口径。
+
+<PaperChart id="r1-qwen-comparison" />
+
+<Citation refId="primary" locator="附录 F.1，表 16" />
+
+## 局限
+
+- **最终答案和推导过程需要分别核验。** 结果奖励能检查最终整数。若要确认解法成立，可以逐步检查等式变形，并把最终答案代回原题。
+- **形式目标可能压过任务目标。** 给格式过大的权重，会改变错答与正确裸答案之间的奖励排序。格式规范应配合独立的任务正确性指标。
+- **推理表现有任务与生成预算的范围。** AIME、程序题和一般写作依赖不同的评分方式。使用训练结果时还要关注采样次数、输出长度和评测任务。
+
+<Citation refId="primary" locator="第 2.2–2.3 节、第 5 节、附录 D.1" />
+
+## 学习路线联系
+
+1. 回到[第 10 期 · InstructGPT](/papers/instructgpt/#method)，对比人工评分拟合出的奖励模型、可直接核对的答案规则，以及 R1 一般任务阶段的奖励模型。
+2. 回到[第 11 期 · DPO](/papers/dpo/#method)，把同一组三份答复分别写成偏好对、带奖励的采样组和监督微调示范。
+3. 回到[第 14 期 · FlashAttention](/papers/flashattention/#method)，区分内核效率与生成长度。生成更多推理词元可能增加每题用时，比较两种推理设置时可同时记录正确率和词元数。
+4. 在[学习路线](/roadmap/)中回看第 01 期的评测思路。为一个可判分任务写出目标、答案检查、额外结构要求及一组独立测试题。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 读摘要和图 2 | 画出三条训练路径 |
+| 15–35 分钟 | 给四份方程答案判分 | 分别记下答案分和格式分 |
+| 35–75 分钟 | 精读 GRPO 与两个演示 | 手算一组优势，指出均值与标准差来源 |
+| 75–100 分钟 | 核对图 1、表 3、表 16 | 说明 Pass@1 和多次采样投票的口径 |
+| 100–135 分钟 | 运行 Python 并调整格式权重 | 找出错答候选何时得分超过正确裸答案 |
+| 135–150 分钟 | 自测与回顾 | 标出采样、筛选与监督示范的用途 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/r1-verifiable-rewards/)。脚本构造四道一元一次方程，每道配四份预写候选。验证器从最后一行提取单个整数，另外检查「推导」与「答案」两行结构，计算总奖励 $r=r_{\mathrm{answer}}+\lambda r_{\mathrm{format}}$。实验展示判分与组内统计，运行时无需模型。
+
+~~~powershell
+python experiments/r1-verifiable-rewards/run.py
+~~~
+
+**Windows CPU 实测。** 固定题 $3x+5=41$ 在 $\lambda=0.25$ 时，两份格式合规且给出 12 的候选各得 1.25 分。其中一份错误地说移项后仍做加法，照样得到该分数。只写 12 的候选为 1.00 分；格式合规但给出 13 的候选为 0.25 分。
+
+汇总四道题时，每题先找最高奖励的候选，计算其中答案正确的比例，再取四题平均。并列最高均计入分母。
+
+| 格式权重 $\lambda$ | 最高奖励候选的正确比例（题均） |
+| ---: | ---: |
+| 0 | 100% |
+| 0.25 | 100% |
+| 1 | 75% |
+| 1.5 | 50% |
+
+当 $\lambda=1$ 时，格式合规但答错与正确裸答案同得 1 分。权重继续增大时，前者的总奖励超过后者。这些比例由预写候选和判分规则决定，衡量的是这组候选的排序。
+
+## 自测题与答案
+
+完成[第 15 期自测](/quiz/deepseek-r1/)，再核对组内优势、三种训练路径和评测口径。完成后可回到学习路线复习各期先修关系。
+
+<SelfCheck />

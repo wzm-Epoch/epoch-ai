@@ -1,0 +1,29 @@
+{
+  "id": "speculative-sampling",
+  "paperId": "issue-22",
+  "type": "teaching",
+  "title": "用 50,000 次采样核对单位置输出分布",
+  "stack": "Python 标准库",
+  "goal": "计算各词元接受率和拒绝后的修正分布，并实测输出边际。",
+  "source": "依据 Leviathan 等第 2 节算法 1 及第 3.1 节，使用三词元合成分布。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": 2026,
+  "config": "目标 (0.5, 0.3, 0.2)，草稿 (0.2, 0.5, 0.3)，随机种子 2026，重复 50,000 次。",
+  "metrics": "理论与实测接受率，修正分布，输出频率和与目标的最大绝对偏差。",
+  "expected": "理论接受率 70%，补采样总是 A。重复采样的输出频率接近目标分布。",
+  "install": [
+    "python -m pip install -r experiments/speculative-sampling/requirements.txt"
+  ],
+  "command": "python experiments/speculative-sampling/run.py",
+  "sourceFile": "experiments/speculative-sampling/run.py",
+  "requirementsFile": "experiments/speculative-sampling/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:20.8385934+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/speculative-sampling/run.py",
+    "config": "目标 (0.5, 0.3, 0.2)，草稿 (0.2, 0.5, 0.3)，随机种子 2026，重复 50,000 次。",
+    "seconds": 0.2074956,
+    "output": "Python 3.13.9｜标准库｜50,000 次采样｜种子 2026\n词元 ('A', 'B', 'C')｜接受概率 [1.0, 0.6, 0.6667]\n修正分布 [1.0, 0.0, 0.0]｜理论接受率 70.00%\n采样接受率 70.17%｜输出频率 [0.4971, 0.3032, 0.1997]\n与目标分布的最大绝对偏差 0.0032"
+  }
+}

@@ -1,0 +1,202 @@
+---
+schemaVersion: 1
+paperId: "issue-7"
+slug: "bert"
+issueNumber: 7
+title: "BERT 与双向掩码预训练"
+englishTitle: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+authors: ["Jacob Devlin", "Ming-Wei Chang", "Kenton Lee", "Kristina Toutanova"]
+year: 2019
+venue: "NAACL-HLT 2019"
+doi: "10.18653/v1/N19-1423"
+sourceUrl: "https://aclanthology.org/N19-1423.pdf"
+summary: "从 GPT-1 的下一词元预测转向 BERT 的双向填空。手算掩码语言模型的标签和损失，核对论文消融，再用 CPU 实验验证右侧线索何时能改变预测。"
+topicIds: ["deep-learning", "natural-language-processing"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-04T23:22:52+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "ACL Anthology · NAACL 2019 正式论文", url: "https://aclanthology.org/N19-1423.pdf", type: "paper" }
+  - { refId: "preprint", name: "BERT · arXiv 预印本", url: "https://arxiv.org/abs/1810.04805", type: "paper" }
+  - { refId: "official-code", name: "Google Research · 预训练数据生成源码", url: "https://github.com/google-research/bert/blob/master/create_pretraining_data.py", type: "publisher" }
+  - { refId: "official-loss", name: "Google Research · 预训练损失源码", url: "https://github.com/google-research/bert/blob/master/run_pretraining.py", type: "publisher" }
+  - { refId: "chinese-translation", name: "yuanxiaosc · 第三方简体中文译文", url: "https://github.com/yuanxiaosc/BERT_Paper_Chinese_Translation", type: "secondary" }
+  - { refId: "roberta", name: "Liu 等 · RoBERTa", url: "https://arxiv.org/abs/1907.11692", type: "paper" }
+prerequisiteIds: ["issue-5", "issue-6"]
+experimentIds: ["bert-masked-context"]
+quizId: "bert-quiz"
+---
+
+## 论文信息与原文
+
+**论文事实。** Jacob Devlin 等人的研究于 2018 年公开预印本，正式论文发表于 NAACL-HLT 2019。BERT 先用无任务标注的文本预训练同一套编码器，再按分类、标注或抽取式问答等任务微调。
+
+先看图 1，找出词元表示和 `[CLS]` 表示分别连接的输出头。接着读第 3.1 节，把一个词元从原序列、损坏后输入一路追踪到监督标签。最后去表 5 检查消融实验具体改变了哪些条件。
+
+[阅读论文简体中文译文](https://github.com/yuanxiaosc/BERT_Paper_Chinese_Translation)。译文由社区提供，章节、数字和公式以正式论文为准。
+
+<Citation refId="primary" locator="摘要、第 3 节、图 1" />
+
+<Citation refId="preprint" locator="提交记录（2018 年 10 月 11 日）" />
+
+## 前置知识
+
+- **词元与嵌入。** WordPiece 可以把一个词拆成多个子词。论文图 2 的 `play` 和 `##ing` 是两个词元，各有独立的词元和位置嵌入。本站中文手算例子直接给出词元边界。
+- **可见范围。** 回看[第 05 期 · 注意力与因果掩码](/papers/transformer/#method)。因果掩码限制第 $i$ 个位置读到当前位置及其左侧。双向编码器让非填充词元在同一层读取两侧的有效输入。
+- **自监督与微调。** 回看[第 06 期 · GPT-1](/papers/gpt-1/#method)。预训练标签可以从原始文本自动提取，微调阶段用下游任务的标签继续训练。
+
+<Citation refId="primary" locator="第 3 节，输入表示，图 2" />
+
+## 研究动机
+
+**论文事实。** 从左到右的模型在预测某个词元时只能使用此前的词元。对于要给每个词元生成表示的任务，例如定位问答中的答案边界，右侧文本也可能提供有用线索。BERT 让编码器每层都能结合两侧内容，并通过先损坏输入、再恢复原词元来构造训练信号。
+
+**教学例子。** 看到「今天｜〈空缺〉」时，「天气」和「心情」都可能接在后面。补上右侧「晴朗」或「愉快」，两个候选的合理性就会变化。若把完整原句直接交给双向编码器，再要求它恢复原样，目标位置本身会泄露答案。遮盖或替换训练目标能减少这种捷径。原方法也保留少量原样输入的目标位置，第 4 节会算出其比例。
+
+<Citation refId="primary" locator="第 1 节、第 3.1 节任务 1" />
+
+## 核心方法与公式
+
+### 4.1 双向编码器与输入
+
+一对文本片段可拼为 `[CLS] A [SEP] B [SEP]`。每个位置的初始向量是词元、片段与位置嵌入之和。片段嵌入区分 A、B，位置嵌入描述序列位置。以 $i$ 为位置、$s_i$ 为片段、$\tilde x_i$ 为输入词元：
+
+$$
+h_i^{(0)} = E_{\mathrm{token}}(\tilde x_i)
+          + E_{\mathrm{segment}}(s_i) + E_{\mathrm{position}}(i).
+$$
+
+| 模型 | 编码器层数 | 隐藏宽度 | 每层注意力头数 | 论文报告参数量 |
+| --- | ---: | ---: | ---: | ---: |
+| BERT Base | 12 | 768 | 12 | 约 1.10 亿 |
+| BERT Large | 24 | 1024 | 16 | 约 3.40 亿 |
+
+沿用等分注意力头的设定，两个模型的单头宽度都为 64。`[MASK]` 是一个可见的输入词元，掩码语言模型用它来替换内容。注意力掩码单独决定某个位置可读哪些输入，填充位置可以通过注意力掩码排除。
+
+<Citation refId="primary" locator="第 3 节，模型架构、输入表示与图 2" />
+
+### 4.2 掩码语言模型（MLM）
+
+**论文事实。** 原设定选约 15% 的 WordPiece 位置作为预测目标。官方数据脚本将 `[CLS]` 和 `[SEP]` 排除在候选之外。每个被选位置有三种处理方式，监督标签始终取该位置在原序列中的词元。
+
+| 被选位置的输入处理 | 条件概率 | 按 15% 目标率折算的近似占比 |
+| --- | ---: | ---: |
+| 替换成 `[MASK]` | 80% | 12% |
+| 用随机词元替换 | 10% | 1.5% |
+| 保留原词元 | 10% | 1.5% |
+
+用随机词元替换时也可能恰好抽回原词元。表中比例表示抽到各处理分支的概率。输入里出现了几个 `[MASK]`，也无法据此确定损失覆盖的位置数。
+
+<LessonDemo id="bert-mask-label" />
+
+**教学公式。** 用 $M$ 表示被选位置，$\tilde x$ 表示替换后的输入，$x_i$ 表示原词元。以单个样本的有效目标数归一化，最小化的损失可写成：
+
+$$
+\mathcal L_{\mathrm{MLM}}=-\frac{1}{|M|}\sum_{i\in M}\log p_\theta(x_i\mid\tilde x,i).
+$$
+
+官方实现按批次的有效 MLM 标签总数归一化，填充的标签权重为零。若某个样本有两个目标，模型给两个正确词元的概率分别为 $0.5$ 和 $0.25$，则平均损失为 $(-\log 0.5-\log 0.25)/2\approx1.0397$。未选位置可以为其他位置提供上下文，但不直接产生 MLM 损失。
+
+<LessonDemo id="bert-mlm-loss" />
+
+<Citation refId="primary" locator="第 3.1 节任务 1，附录 A.1 与 C.2" />
+
+<Citation refId="official-code" locator="create_masked_lm_predictions" />
+
+<Citation refId="official-loss" locator="get_masked_lm_output" />
+
+### 4.3 下一句预测（NSP）与微调
+
+预训练的第二个目标是二分类。大约一半样本中 B 是 A 在文档中的真实后续片段，另一半用随机片段构造负样本。「句子」在论文输入约定里可以是由多个自然句组成的文本片段。用最终 `[CLS]` 表示预测句对标签，再将 NSP 的平均交叉熵与 MLM 损失相加。
+
+| 下游任务 | 读取的最终表示 | 预测目标 |
+| --- | --- | --- |
+| 单句或句对分类 | `[CLS]` | 类别，例如蕴含关系 |
+| 逐词元标注 | 各有效词元 | 每个词元的标签 |
+| 抽取式问答 | 输入词元 | 答案起点与终点 |
+
+微调从预训练参数初始化，按任务加输出头并更新模型。对抽取式问答，输入可排成「`[CLS]` 问题 `[SEP]` 段落 `[SEP]`」，起点和终点头分别给各位置打分。
+
+<Citation refId="primary" locator="第 3.1–3.2 节、图 1、第 4.2 节、附录 A.5" />
+
+<Citation refId="official-loss" locator="预训练模型函数内 total_loss 的定义" />
+
+## 实验与结果
+
+### 5.1 主结果看同一数据集与口径
+
+**论文事实。** 预训练使用 BooksCorpus 和英文维基百科。表 1 的 MNLI-m 记录领域匹配测试集的准确率，BERT Large 为 86.7%，表内 OpenAI GPT 为 82.1%，相差 4.6 个百分点。两者同时存在预训练语料、批量与微调设置等差异，主表比较的是整套系统。
+
+<PaperChart id="bert-mnli-m" />
+
+原文第 4.1 节另外报告了官方 GLUE 综合得分 80.5，表 1 中删去 WNLI 后的 BERT Large 平均分为 82.1；这两列采用不同统计口径。
+
+<Citation refId="primary" locator="第 3.1、4.1 节，表 1，附录 A.4" />
+
+### 5.2 通过消融看改动对象
+
+<PaperChart id="bert-squad-ablation" />
+
+表 5 的 SQuAD 1.1 开发集 F1 从 BERT Base 的 88.5 变为移除 NSP 后的 87.9。继续改用从左到右的语言建模，并在微调中保留左侧限制，F1 降为 77.8。后一步把训练目标和可见范围一起改变，因而不能把 10.1 分差分摊给其中某一项。表 5 的 F1 也应和表 2 的测试集数值分开读取。
+
+<Citation refId="primary" locator="第 4.2、5.1 节，表 2、表 5" />
+
+## 局限
+
+- **训练与使用的输入差异。** 预训练输入常出现 `[MASK]`，常规微调没有这种替换。随机替换和保留原样减少了模型对该符号的依赖。附录 C.2 直接比较了不同替换比例。
+- **上下文与成本。** 原实验最后 10% 的预训练步骤用长度 512 的序列，前 90% 用长度 128。随着长度增加，普通全连接自注意力的成对分数数量按长度的平方增加。较长输入还需要处理超出模型长度的部分。
+- **NSP 的证据范围。** 原论文表 5 反映了作者的设定。RoBERTa 在改变文本打包方式并移除 NSP 后取得可比或更高的部分开发集结果。两篇论文对应不同的输入构造，应连同训练设置解读。
+
+<Citation refId="primary" locator="第 3.1、5.1 节，附录 A.2 与 C.2" />
+
+<Citation refId="roberta" locator="第 4.2 节，表 2" />
+
+## 学习路线联系
+
+1. 回看[第 05 期 · Transformer](/papers/transformer/#method)，分别标出编码器、因果自注意力和交叉注意力，再画出 BERT 使用的双向自注意力。
+2. 回看[第 06 期 · GPT-1](/papers/gpt-1/#method)。用「今天｜天气｜很好」写出两行训练数据：GPT-1 在「今天」的位置预测下一个词元，BERT 在中间被选位置恢复「天气」。圈出两次预测各自能读取的输入。
+3. 用[第 01 期 · 泛化](/papers/machine-learning/#method)的独立评估思路检查本期实验。想一想为什么要先分组划分训练与测试，再扩展成右侧替换对。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 读摘要和图 1 | 分别指出 MLM 与 NSP 使用哪类表示 |
+| 15–35 分钟 | 回顾因果掩码，读图 2 | 写出一对文本的特殊标记和三类嵌入 |
+| 35–75 分钟 | 精读第 3.1 节，完成两项演示 | 解释 15% 与 80% 的关系，手算 MLM 损失 |
+| 75–100 分钟 | 核对表 1 与表 5 | 区分准确率、F1、测试集与开发集 |
+| 100–135 分钟 | 运行 CPU 实验，翻转右侧线索 | 解释因果分支为什么在配对测试中固定为 50% |
+| 135–150 分钟 | 自测和订正 | 复述一种可由原论文消融支持的结论 |
+
+## Python 实践
+
+**复现实验 · 教学实现。** [查看运行记录与下载源码](/experiments/bert-masked-context/)。序列有七个位置，其中第 2、6 个位置是二进制线索，第 4 个位置固定替换为掩码词元，其余是噪声。被遮盖的原词元等于两个线索的异或。两组共用同一训练数据与二选一填空目标。此任务固定遮盖位置，省去自然语言语料、随机替换和 NSP，只比较注意力能否读取右侧。
+
+~~~powershell
+python -m pip install -r experiments/bert-masked-context/requirements.txt --index-url https://download.pytorch.org/whl/cpu
+python experiments/bert-masked-context/run.py
+~~~
+
+两个单层、双头、宽 24 的小模型共用初始参数、训练批次和优化器设置。因果组使用上三角注意力掩码。每个种子用 1,024 条训练样本、512 条独立测试样本，训练 12 轮。划分时以相同左线索和四个噪声词元为一组，训练与测试之间没有重复组。每组有两条样本，只有右线索和正确标签相反。
+
+**Windows CPU 实测。** Python 3.13.9、PyTorch 2.15.0+cpu，单线程。
+
+| 随机种子 | 双向正确数 | 因果正确数 | 翻转右线索后预测改变数，双向 / 因果 |
+| --- | ---: | ---: | ---: |
+| 17 | 256/512 | 256/512 | 0 / 0 |
+| 42 | 512/512 | 256/512 | 512 / 0 |
+| 73 | 512/512 | 256/512 | 512 / 0 |
+| 等权平均准确率 | 83.33% | 50.00% | |
+
+从预测看，种子 42 和 73 的双向模型利用了右侧线索。种子 17 在这一训练预算下没有表现出这种能力。模型能读取的信息与训练后实际学到的规则需要分别检验。
+
+因果分支对同一对样本给出同样的答案，因此每对恰好答对一个，准确率严格等于 50%。你可以尝试把标签公式改成只读取左线索，再观察两个分支的差距。这个实验的准确率只反映合成填空任务。
+
+## 自测题与答案
+
+先做[第 07 期自测](/quiz/bert/)，再展开答案。订正时把「选中的训练位置」「损坏后输入」「原始标签」「注意力可见范围」分别写出来。
+
+<SelfCheck />

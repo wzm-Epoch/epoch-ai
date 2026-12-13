@@ -1,0 +1,29 @@
+{
+  "id": "process-supervision-step-audit",
+  "paperId": "issue-28",
+  "type": "teaching",
+  "title": "审计三个方程解法的首个错误",
+  "stack": "Python 标准库",
+  "goal": "用精确有理数检查等价变换，再把逐步标签、是否答对和过程分并排记录。",
+  "source": "依据 Lightman 等第 3 节与附录 C 的过程评分，使用合成一次方程及预设步骤概率。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "固定方程 2x+4=10，三份两步解法。二元终答评分与预设概率乘积比较。",
+  "metrics": "每步标签，首个错误的位置，终答得分，过程乘积分。",
+  "expected": "全程正确和错误抵消的终答均为 x=3，过程分分别为 0.9408 和 0.0600。",
+  "install": [
+    "python -m pip install -r experiments/process-supervision-step-audit/requirements.txt"
+  ],
+  "command": "python experiments/process-supervision-step-audit/run.py",
+  "sourceFile": "experiments/process-supervision-step-audit/run.py",
+  "requirementsFile": "experiments/process-supervision-step-audit/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:21.7650505+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/process-supervision-step-audit/run.py",
+    "config": "固定方程 2x+4=10，三份两步解法。二元终答评分与预设概率乘积比较。",
+    "seconds": 0.1217315,
+    "output": "Python 3.13.9｜标准库｜题目 2x+4=10\n全程正确｜步骤 正确、正确｜首错 无｜终答 x=3｜结果得分 1｜过程分 0.9408\n错误抵消｜步骤 错误、错误｜首错 1｜终答 x=3｜结果得分 1｜过程分 0.0600\n末步出错｜步骤 正确、错误｜首错 2｜终答 x=4｜结果得分 0｜过程分 0.2850\n结果评分首位并列 全程正确、错误抵消\n过程分最高 全程正确"
+  }
+}

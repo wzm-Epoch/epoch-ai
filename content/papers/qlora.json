@@ -1,0 +1,183 @@
+{
+  "quiz": {
+    "id": "qlora-quiz",
+    "paperId": "issue-20",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "rebuild-weight",
+        "type": "single",
+        "prompt": "块缩放值为 2，权重 0.3 的归一化值为 0.15。最近的 NF4 码点约为 0.1609302，重建权重约为多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.1500"
+          },
+          {
+            "id": "b",
+            "label": "0.1609"
+          },
+          {
+            "id": "c",
+            "label": "0.3219"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "反量化把 NF4 码点乘回块缩放值，得到 2×0.1609302≈0.3219。"
+      },
+      {
+        "id": "scale-metadata",
+        "type": "single",
+        "prompt": "按论文的平均开销计算，双重量化之后，每个基座权重对应多少位的缩放元数据？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "约 0.127 位"
+          },
+          {
+            "id": "b",
+            "label": "约 0.500 位"
+          },
+          {
+            "id": "c",
+            "label": "约 4.127 位"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "8÷64+32÷(64×256) 约为 0.127 位。加入 4 位索引后，合计约为 4.127 位。"
+      },
+      {
+        "id": "frozen-base",
+        "type": "multiple",
+        "prompt": "以下哪些说法适用于论文第 3 节描述的 QLoRA 线性层？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "计算时可将 NF4 基座权重反量化到 BF16。"
+          },
+          {
+            "id": "b",
+            "label": "输入梯度会经过冻结的基座分支。"
+          },
+          {
+            "id": "c",
+            "label": "优化器更新低秩因子 A 和 B。"
+          },
+          {
+            "id": "d",
+            "label": "基座权重的 4 位索引在每一步梯度下降中更新。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "冻结的是基座权重的更新。前向变换和向输入回传梯度时，基座分支仍参与计算。"
+      },
+      {
+        "id": "mmlu-baseline",
+        "type": "single",
+        "prompt": "论文表 3 中均值为 53.0% 的 BF16 基线，在四种 LLaMA 规模上使用了哪种微调方式？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "在 BF16 基座上做适配器微调。"
+          },
+          {
+            "id": "b",
+            "label": "在每种规模上都更新全部基座权重。"
+          },
+          {
+            "id": "c",
+            "label": "只做 5-shot 推理，跳过微调。"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "表 3 对比 BF16、Float4 和 NF4 加双重量化三个配置的适配器微调，5-shot 描述评测设置。"
+      },
+      {
+        "id": "rank-and-storage",
+        "type": "open",
+        "prompt": "对同一层冻结的 4096×4096 权重，若把 LoRA 秩从 16 改为 32，BF16 适配器权重需要多少字节？基座的 NF4 载荷是否变化？",
+        "sectionId": "method",
+        "answer": "适配器含 (4096+4096)×32=262,144 个权重，BF16 每个 2 字节，共 524,288 字节。NF4 基座索引仍为 8,388,608 字节。",
+        "explanation": "冻结的矩阵尺寸和分块保持相同，改变秩只改变 A、B 的形状。"
+      },
+      {
+        "id": "two-errors",
+        "type": "open",
+        "prompt": "判断两步梯度下降后 NF4 重建 MSE 和训练目标拟合 MSE 各会怎样变化，并说明原因。",
+        "sectionId": "python-practice",
+        "answer": "重建 MSE 仍约为 0.004639，因为 NF4 索引和尺度一直固定。训练目标的拟合 MSE 降为 0.01768860，因为低秩分支的 A、B 发生了更新。",
+        "explanation": "两种 MSE 使用不同的对象。前者比较重建与原始权重，后者比较模型输出与目标。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "qlora-quantized-perplexity",
+      "title": "Pile Common Crawl 平均困惑度",
+      "summary": "表 2 汇总 125M 至 13B 的 OPT、BLOOM、LLaMA 和 Pythia，困惑度越低越好。",
+      "xLabel": "权重格式",
+      "yLabel": "平均困惑度",
+      "unit": "PPL",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4 节，表 2",
+      "data": [
+        {
+          "label": "Int4",
+          "value": 34.34
+        },
+        {
+          "label": "Float4（E2M1）",
+          "value": 31.07
+        },
+        {
+          "label": "Float4（E3M0）",
+          "value": 29.48
+        },
+        {
+          "label": "NF4 + 双重量化",
+          "value": 27.41
+        }
+      ]
+    },
+    {
+      "id": "qlora-mmlu-adapters",
+      "title": "LLaMA 适配器微调后的 MMLU 5-shot 平均准确率",
+      "summary": "对 7B、13B、33B、65B 四种规模和 Alpaca、FLANv2 两种微调数据求平均，使用表 3 的 Mean 列。",
+      "xLabel": "基座权重格式",
+      "yLabel": "平均测试准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4 节，表 3",
+      "data": [
+        {
+          "label": "BF16",
+          "value": 53
+        },
+        {
+          "label": "Float4",
+          "value": 52.2
+        },
+        {
+          "label": "NF4 + 双重量化",
+          "value": 53.1
+        }
+      ]
+    }
+  ]
+}

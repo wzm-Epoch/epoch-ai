@@ -28,7 +28,7 @@ export function ExperimentForm({ id }: { id: string }) {
     setDraft(null);
     setFeedback(saved ? "实验记录已保存到学习档案。" : "记录已保留在当前页面，浏览器尚未保存。");
   }}>
-    <div className="section-head"><div><h2>我的运行记录</h2><p>保存本机运行状态、观察和指标。</p></div></div>
+    <div className="section-head"><div><h2>我的运行记录</h2><p>保存运行状态、观察和指标。</p></div></div>
     <label>运行状态<select value={row.status} onChange={(event) => update("status", event.target.value as ExperimentState)} disabled={saving}>
       {Object.entries(experimentLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
     </select></label>

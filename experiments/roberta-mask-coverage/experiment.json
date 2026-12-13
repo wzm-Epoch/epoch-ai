@@ -1,0 +1,29 @@
+{
+  "id": "roberta-mask-coverage",
+  "paperId": "issue-8",
+  "type": "teaching",
+  "title": "同一份语料重复读取后的 MLM 目标覆盖率",
+  "stack": "Python 标准库",
+  "goal": "在每轮监督预算相同的情况下，比较三种掩码采样日程的累计位置覆盖率，并核对动态方案的理论期望。",
+  "source": "脚本用 0–19 的位置索引模拟序列，无需自然语言文本。",
+  "datasetTerms": "位置索引由脚本生成，无需下载语料、第三方依赖或权重。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "每个随机种子模拟 2,048 条序列，每条序列有 20 个候选位置，每轮等概率不放回地选择 3 个目标，共 40 轮。对照固定一份、10 份固定后循环、每轮动态重抽。三组共用第一次抽样，固定 10 份和动态重抽共用前 10 次抽样。种子为 17、42、73。",
+  "metrics": "累计被选过的位置占比、各轮动态方案的理论覆盖率，以及第 40 轮各随机种子的动态覆盖率。",
+  "expected": "固定一份的覆盖率保持 15%。固定 10 份在第 10 轮后停在同一水平，动态重抽覆盖率继续接近 100%。",
+  "install": [
+    "python -m pip install -r experiments/roberta-mask-coverage/requirements.txt"
+  ],
+  "command": "python experiments/roberta-mask-coverage/run.py",
+  "sourceFile": "experiments/roberta-mask-coverage/run.py",
+  "requirementsFile": "experiments/roberta-mask-coverage/requirements.txt",
+  "run": {
+    "at": "2026-12-04T23:37:16.5552107+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · Python 标准库",
+    "command": "python experiments/roberta-mask-coverage/run.py",
+    "config": "每个随机种子模拟 2,048 条序列，每条序列有 20 个候选位置，每轮等概率不放回地选择 3 个目标，共 40 轮。对照固定一份、10 份固定后循环、每轮动态重抽。三组共用第一次抽样，固定 10 份和动态重抽共用前 10 次抽样。种子为 17、42、73。",
+    "seconds": 1.6346464,
+    "output": "Python 3.13.9，仅标准库\n每种子 2048 条序列，每条 20 个位置，每次等概率不放回抽取 3 个目标\n三种策略每条序列每轮的监督事件数相同：3\n轮次｜固定 1 份｜固定 10 份｜动态重抽｜动态理论值\n 1｜15.00%｜15.00%｜15.00%｜15.00%\n 5｜15.00%｜55.68%｜55.68%｜55.63%\n10｜15.00%｜80.32%｜80.32%｜80.31%\n20｜15.00%｜80.32%｜96.11%｜96.12%\n40｜15.00%｜80.32%｜99.85%｜99.85%\n第 40 轮｜各随机种子的动态覆盖率\n种子 17：99.88%\n种子 42：99.86%\n种子 73：99.82%"
+  }
+}

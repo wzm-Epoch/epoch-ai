@@ -1,0 +1,171 @@
+{
+  "quiz": {
+    "id": "helm-quiz",
+    "paperId": "issue-30",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "paired-accuracy",
+        "type": "single",
+        "prompt": "某题原题答对而改写答错，成对全对指标对这道题记多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0"
+          },
+          {
+            "id": "b",
+            "label": "0.5"
+          },
+          {
+            "id": "c",
+            "label": "1"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "逐题取原始与扰动两次正确标记中的较小值。"
+      },
+      {
+        "id": "metric-coverage",
+        "type": "single",
+        "prompt": "16 个场景与 7 项顶层要求共有 112 个组合，测量 98 个。覆盖率是多少？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "87.5%"
+          },
+          {
+            "id": "b",
+            "label": "96.0%"
+          },
+          {
+            "id": "c",
+            "label": "98.0%"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "98÷112=87.5%。96.0% 属于图 4 的另一项覆盖统计。"
+      },
+      {
+        "id": "scenario-record",
+        "type": "multiple",
+        "prompt": "复核两种配置的教学评测时，需要哪些信息？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "原题、扰动与共享的标准答案"
+          },
+          {
+            "id": "b",
+            "label": "输出及成本计量单位"
+          },
+          {
+            "id": "c",
+            "label": "按场景保留的正确数和样本数"
+          },
+          {
+            "id": "d",
+            "label": "事后隐去表现较差的题目"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "明确输入、判分和分母，才能发现合并前的差异。"
+      },
+      {
+        "id": "original-vs-paired",
+        "type": "single",
+        "prompt": "脚本里带检查配置原题全对，汇总成对全对为何仍是 2/4？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "两个扰动样本答错，逐题必须两次都对"
+          },
+          {
+            "id": "b",
+            "label": "四道原题的答案都错误"
+          },
+          {
+            "id": "c",
+            "label": "成本超过 2 后自动减分"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "扰动错误出现在两道不同题，另外两道原题和扰动都正确。"
+      },
+      {
+        "id": "weights",
+        "type": "open",
+        "prompt": "公告权重为 75% 时，短答与带检查的加权成对准确率各是多少？",
+        "sectionId": "method",
+        "answer": "短答为 0.75×0+0.25×1=25%。带检查在两种场景都为 50%，加权仍为 50%。",
+        "explanation": "总体排序会随着场景的重要性改变。"
+      },
+      {
+        "id": "latency-budget",
+        "type": "open",
+        "prompt": "如果把脚本切换到真实模型，要怎样使推理成本比较可重复？",
+        "sectionId": "limitations",
+        "answer": "固定提示和生成配置、硬件及批量条件，记录输入与输出词元、推理时延和需要时的验证开销，同时写清测量端和统计口径。",
+        "explanation": "教学片段与实际 tokenizer 的词元不应直接互换。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "helm-scenario-coverage",
+      "title": "核心场景与评测指标的覆盖",
+      "summary": "表 4 的 16×7 个组合中报告 98 个已测量。未测组合数以 112−98 得到。",
+      "xLabel": "评测覆盖",
+      "yLabel": "场景与指标组合",
+      "unit": "组",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5 节，表 4",
+      "data": [
+        {
+          "label": "已测",
+          "value": 98
+        },
+        {
+          "label": "未测",
+          "value": 14
+        }
+      ]
+    },
+    {
+      "id": "helm-model-comparability",
+      "title": "模型在核心场景上的平均评测覆盖",
+      "summary": "图 4 与相邻正文汇报的平均核心场景覆盖。比较同一组核心场景上的历史评测及 HELM 评测。",
+      "xLabel": "评测资料",
+      "yLabel": "平均覆盖率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 1.1 节，图 4",
+      "data": [
+        {
+          "label": "此前评测",
+          "value": 17.9
+        },
+        {
+          "label": "HELM",
+          "value": 96
+        }
+      ]
+    }
+  ]
+}

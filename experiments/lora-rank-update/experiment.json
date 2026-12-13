@@ -1,0 +1,29 @@
+{
+  "id": "lora-rank-update",
+  "paperId": "issue-12",
+  "type": "teaching",
+  "title": "低秩更新的参数量与可达误差",
+  "stack": "Python · NumPy",
+  "goal": "在同一个线性层对比全矩阵更新与两种 LoRA 秩，核对误差下界及合并前向。",
+  "source": "八个标准基输入与两个对角目标更新均由脚本构造。",
+  "datasetTerms": "只使用合成矩阵，无需下载语料或模型权重。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": 42,
+  "config": "8×8 线性层，基础权重是单位矩阵。用八个标准基向量作输入，分别拟合秩 1 与秩 2 的目标更新。对照为全矩阵更新及 LoRA r=1、r=2。种子 42、全批 1,200 步、学习率 0.2、缩放 α/r=1。",
+  "metrics": "训练参数、实际更新秩、拟合 RMSE、按舍弃奇异值计算的 RMSE 下界与合并前向误差。",
+  "expected": "秩 1 的 LoRA 能拟合秩 1 目标。目标有两条非零奇异值时，秩 1 仍保留第二条对应的误差，秩 2 能拟合两条方向。",
+  "install": [
+    "python -m pip install -r experiments/lora-rank-update/requirements.txt"
+  ],
+  "command": "python experiments/lora-rank-update/run.py",
+  "sourceFile": "experiments/lora-rank-update/run.py",
+  "requirementsFile": "experiments/lora-rank-update/requirements.txt",
+  "run": {
+    "at": "2026-12-11T18:11:26.2252419+08:00",
+    "environment": "Windows · Python 3.13.9 · NumPy 2.5.5 · CPU",
+    "command": "python experiments/lora-rank-update/run.py",
+    "config": "8×8 线性层，基础权重是单位矩阵。用八个标准基向量作输入，分别拟合秩 1 与秩 2 的目标更新。对照为全矩阵更新及 LoRA r=1、r=2。种子 42、全批 1,200 步、学习率 0.2、缩放 α/r=1。",
+    "seconds": 1.060996,
+    "output": "Python 3.13.9｜NumPy 2.5.5｜CPU\n8×8 线性层｜种子 42｜全批 1200 步｜学习率 0.2｜α/r = 1\n目标更新秩 1｜冻结基线 RMSE 0.375000\n方法｜训练参数｜更新秩｜拟合 RMSE｜可达 RMSE 下界\n全矩阵更新｜64｜1｜0.000000｜0.000000\nLoRA r=1｜16｜1｜0.000000｜0.000000\nLoRA r=2｜32｜1｜0.000000｜0.000000\n目标更新秩 2｜冻结基线 RMSE 0.450694\n方法｜训练参数｜更新秩｜拟合 RMSE｜可达 RMSE 下界\n全矩阵更新｜64｜2｜0.000000｜0.000000\nLoRA r=1｜16｜1｜0.250000｜0.250000\nLoRA r=2｜32｜2｜0.000000｜0.000000\n基础矩阵全程只读，两种前向计算在 1e-12 容差内相同。"
+  }
+}

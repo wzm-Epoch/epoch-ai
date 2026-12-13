@@ -1,0 +1,122 @@
+---
+schemaVersion: 1
+paperId: "issue-22"
+slug: "speculative-decoding"
+issueNumber: 22
+title: "Speculative Decoding · 草稿与验证"
+englishTitle: "Fast Inference from Transformers via Speculative Decoding"
+authors: ["Yaniv Leviathan","Matan Kalman","Yossi Matias"]
+year: 2023
+venue: "ICML 2023"
+sourceUrl: "https://arxiv.org/abs/2211.17192"
+summary: "手算草稿接受概率和拒绝后的修正分布，用一组重复采样检查输出边际，再看草稿长度与实测加速的关系。"
+topicIds: ["deep-learning","natural-language-processing"]
+difficulty: 4
+minutes: 110
+studyMinutes: [10,15,35,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2211.17192", type: "paper" }
+  - { refId: "primary", name: "Leviathan 等 · ICML 2023 论文", url: "https://proceedings.mlr.press/v202/leviathan23a/leviathan23a.pdf", type: "paper" }
+prerequisiteIds: ["issue-9","issue-21"]
+experimentIds: ["speculative-sampling"]
+quizId: "speculative-decoding-quiz"
+---
+
+## 论文信息与原文
+
+Leviathan 等在 ICML 2023 发表这篇论文。第 2 节算法 1 给出草稿与验证流程。第 3.2–3.3 节分析接受率和时间，第 4.1 节给出 T5-XXL 实测。
+
+<Citation refId="primary" locator="第 2 节算法 1，第 3.2–3.3 节，第 4.1 节表 2" />
+
+## 前置知识
+
+- 回看[第 9 期 · GPT-3](/papers/gpt-3/#method)的自回归分解。下一个词元的分布由已经接受的前缀决定。
+- 复习条件概率。给定当前前缀，$q$ 是草稿分布，$p$ 是目标分布。下面的接受率与修正分布都在同一个前缀上计算。
+- [第 21 期 · PagedAttention](/papers/pagedattention/#method)讲到缓存分配。推理系统还要回收被拒绝草稿位置对应的缓存。
+
+## 研究动机
+
+逐词元解码时，目标模型的后一步必须等待上一步生成。一种办法是先用便宜的草稿模型提出一串候选，再让目标模型一次验证多个位置。问题在于草稿和目标分布不同。如果直接保留所有草稿，输出分布就跟着草稿走。论文用接受概率和拒绝后的补采样修正这个偏差。
+
+<Citation refId="primary" locator="第 1–2 节" />
+
+## 核心方法与公式
+
+### 单位置的精确修正
+
+先从 $q$ 抽候选 $x$，以 $a(x)=\min(1,p(x)/q(x))$ 的概率保留。$q(x)=0$ 的候选不会从草稿抽到。保留到输出的无条件质量是 $\min(p(x),q(x))$。发生拒绝后，按下式补采样
+
+$$
+r(x)=\frac{[p(x)-q(x)]_+}{Z},\qquad Z=\sum_u[p(u)-q(u)]_+.
+$$
+
+拒绝总概率正好是 $Z$。输出质量于是等于 $\min(p(x),q(x))+Zr(x)=p(x)$。若 $Z=0$，草稿与目标分布相同，拒绝不会发生。这个结论保证分布一致。
+
+**教学解释。** 取 $p=(0.5,0.3,0.2)$ 和 $q=(0.2,0.5,0.3)$。A、B、C 条件接受概率分别为 $1$、$0.6$、$2/3$。保留质量和为 $0.7$，补采样全落到 A，恢复 A 的 $0.5$ 目标质量。
+
+<LessonDemo id="speculative-correction" />
+
+### 一轮如何生成多个词元
+
+草稿顺序提出 $\gamma$ 个词元后，目标模型可基于这条候选前缀一次计算各位置的分布。从左到右检查，遇到第一个拒绝就按该位置的修正分布生成一个词元，并放弃该候选后缀。若草稿全部通过，算法再从目标分布生成一个额外词元。
+
+在接受率近似固定且各步独立的分析条件下，忽略提前结束，一轮生成的期望词元数为 $\sum_{j=0}^{\gamma}\alpha^j$。当目标验证能并行执行、单步草稿相对耗时为 $c$ 时，理论加速比用这个期望除以 $1+\gamma c$。
+
+<LessonDemo id="speculative-chunk-length" />
+
+<Citation refId="primary" locator="第 2 节算法 1，第 3.1–3.3 节，附录 A.1" />
+
+## 实验与结果
+
+表 1 把草稿成本设为零，展示算术操作量和理论速度的取舍。固定平均接受率 0.8 时，草稿长度 2 和 5 的理论速度分别是基线的 2.44 倍与 3.69 倍，算术操作量分别为 1.23 倍与 1.63 倍。
+
+<PaperChart id="speculative-ideal-speed" />
+
+表 2 比较单个 TPU v4、批量大小为 1 的 T5-XXL 实测。温度为 1 时，用表中标为 T5-Small F 的草稿，在英德翻译和摘要任务上分别达到 2.6 倍和 2.3 倍的加速。
+
+<PaperChart id="speculative-t5-speed" />
+
+<Citation refId="primary" locator="第 3.4 节表 1，第 4.1 节表 2" />
+
+## 局限
+
+- 即便目标分布一致，独立重复运行也可能得到不同的采样序列。结果比较适合看频率和任务指标。
+- 加速依赖草稿成本、接受率和目标模型验证多个位置的并行能力。算术操作量可能上升。
+- Python 实验验证的是单位置采样边际，不测 TPU 延迟，也不载入模型。
+
+<Citation refId="primary" locator="第 3.4–3.5 节，第 4.1 节，附录 A.3" />
+
+## 学习路线联系
+
+- 回到[第 21 期 · PagedAttention](/papers/pagedattention/#method)，画出被接受的草稿前缀和应释放的后缀缓存。
+- 下一期[第 23 期 · DPR](/papers/dpr/)转向生成前的证据检索。解码加速与相关段落排序可用不同的实验指标核对。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 重画自回归概率树 | 标出目标与草稿的条件分布 |
+| 10–25 分钟 | 读算法 1 的两条分支 | 标出全接受与首次拒绝 |
+| 25–60 分钟 | 推导输出概率恒等式 | 手算三个词元的修正分布 |
+| 60–75 分钟 | 比较表 1 和表 2 | 区分理论速度和实测速度 |
+| 75–95 分钟 | 运行重复采样 | 复核频率偏差和总接受率 |
+| 95–110 分钟 | 做自测并更换草稿分布 | 解释拒绝为零的情形 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/speculative-sampling/)。脚本先验证解析边际，再按草稿提议、接受判定、拒绝补采样的步骤重复 50,000 次。
+
+~~~powershell
+python experiments/speculative-sampling/run.py
+~~~
+
+**Windows CPU 实测。** 草稿接受率为 70.17%。A、B、C 的输出频率为 0.4971、0.3032、0.1997，最大绝对偏差为 0.0032。
+
+## 自测题与答案
+
+计算保留质量时，先乘草稿提议概率，再加上拒绝后分给该词元的概率质量。
+
+<SelfCheck />

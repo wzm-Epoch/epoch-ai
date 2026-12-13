@@ -1,0 +1,120 @@
+---
+schemaVersion: 1
+paperId: "issue-27"
+slug: "self-consistency"
+issueNumber: 27
+title: "Self-Consistency · 多样本推理投票"
+englishTitle: "Self-Consistency Improves Chain of Thought Reasoning in Language Models"
+authors: ["Xuezhi Wang","Jason Wei","Dale Schuurmans","Quoc Le","Ed H. Chi","Sharan Narang","Aakanksha Chowdhery","Denny Zhou"]
+year: 2023
+venue: "ICLR 2023"
+sourceUrl: "https://arxiv.org/abs/2203.11171"
+summary: "对同一道题采样多条推理路径，把可比较的最终答案归一化后投票，并检查错误答案集中时会发生什么。"
+topicIds: ["natural-language-processing","machine-learning"]
+difficulty: 3
+minutes: 100
+studyMinutes: [10,15,25,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2203.11171", type: "paper" }
+  - { refId: "primary", name: "Wang 等 · 论文全文", url: "https://arxiv.org/html/2203.11171", type: "paper" }
+  - { refId: "conference", name: "ICLR 2023 · 会议记录", url: "https://openreview.net/forum?id=1PL1NIMMrw", type: "publisher" }
+prerequisiteIds: ["issue-9","issue-15"]
+experimentIds: ["self-consistency-voting"]
+quizId: "self-consistency-quiz"
+---
+
+## 论文信息与原文
+
+Wang 等在 ICLR 2023 发表这篇论文。第 2 节给出先采样推理路径、再汇总答案的流程。第 3.2 节比较不同任务的贪心解码基线与投票结果。
+
+<Citation refId="primary" locator="第 2 节，第 3.2 节，表 2–3" />
+
+## 前置知识
+
+- 回看[第 9 期 · GPT-3](/papers/gpt-3/#method)中的采样与条件生成。相同提示可以得到不同的推理轨迹。
+- 回看[第 15 期 · DeepSeek-R1](/papers/deepseek-r1/#method)的可验证答案。投票在推理时用样本选答案，最终正确性可以由独立规则判定。
+- 先约定答案表示。方程答案 3.0 和 3 在本期用有理数统一，字符串任务则需要事先给出规范化规则。
+
+## 研究动机
+
+单条贪心路径可能在较早步骤做出不合适的选择。对于具有明确答案的题目，多个独立抽样的路径可能通过不同算式收敛到同一结果。Self-Consistency 汇总每个规范化答案的出现次数，以此提高测试时选择正确答案的机会。
+
+<Citation refId="primary" locator="第 1–2 节" />
+
+## 核心方法与公式
+
+### 从轨迹到答案票数
+
+固定问题和提示，从同一模型采样 $m$ 条轨迹 $z_1,\ldots,z_m$。从每条轨迹抽取并规范化最终答案 $a_i$。无权计票时，选择
+
+$$
+\widehat a=\arg\max_a\sum_{i=1}^m\mathbf 1(a_i=a).
+$$
+
+从概率的角度，可把不同推理路径对同一答案的概率相加。有限样本的频数用来估计这个和。多类任务中，获选答案只需票数最多。若最高票并列，可采用事先声明的规则，本期按该答案首次出现的先后决定。
+
+**教学解释。** $3x-2=10$ 的正确解是 4。固定样本为 $4,4,5,5,5$。前三份选出 4，五份一起却选出 5。样本增多会改变统计量，错误答案在分布中有足够质量时，票数也会集中到错解。
+
+<LessonDemo id="self-consistency-prefix-vote" />
+<LessonDemo id="self-consistency-math-accuracy" />
+
+### 规范化、成本和评分
+
+归一化规则先于计票，避免把同一数学答案拆成两堆票。论文比较过按轨迹概率加权与无权票数，主结果使用无权汇总。评测时记录选出的答案、正确标签和采样份数，另行统计生成成本。票数占比只刻画当前样本的一致程度，仍需单独测它与正确概率的关系。
+
+<Citation refId="primary" locator="第 2.1–2.2 节，表 1，第 3.2 节" />
+
+## 实验与结果
+
+表 2 中，PaLM-540B 在 GSM8K 上用 CoT 贪心解码时为 56.5%，用自一致性时为 74.4%。在 AQuA 上相应为 35.8% 和 48.3%。论文自一致性主结果对 10 次运行取平均，每次独立采样 40 条输出。
+
+<PaperChart id="self-consistency-arithmetic" />
+
+表 3 采用 GPT-3 的 code-davinci-002 设置，StrategyQA 从 73.4% 到 79.8%，ARC-challenge 从 83.6% 到 87.5%。同一组轨迹汇总方法在不同任务上的涨幅不同。
+
+<PaperChart id="self-consistency-commonsense" />
+
+<Citation refId="primary" locator="第 3.2 节，表 2–3" />
+
+## 局限
+
+- 适合投票的题目要能抽取可比较的答案。开放式问答和多种合理解释可能需要额外的归一化或人工判定。
+- 即使按同一解码分布独立采样，路径也可能重复走同一种错误思路。票数集中需要单独与外部真值对照。
+- 每个候选都要生成，实际成本还随轨迹长度变化。教学脚本只统计固定样本份数。
+
+<Citation refId="primary" locator="第 3.3 节，第 5 节" />
+
+## 学习路线联系
+
+- 回到[第 15 期 · DeepSeek-R1](/papers/deepseek-r1/#method)的可验证数学题，保留规范化与验答案规则，比较训练奖励和推理时选解。
+- 下一期[第 28 期 · 过程监督](/papers/process-supervision/)研究多个解法的步骤是否可信。可以对同样的五份候选分别用答案票数和逐步评分选结果。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 回想采样与贪心解码 | 说明如何产生多条路径 |
+| 10–25 分钟 | 阅读第 2 节流程 | 写出答案抽取与规范化 |
+| 25–50 分钟 | 计算不同样本前缀的票数 | 构造错误答案占多数的情况 |
+| 50–65 分钟 | 核对表 2、3 的基线 | 计算同一模型的增幅 |
+| 65–85 分钟 | 运行四题投票实验 | 检查 k=1、3、5 的准确率 |
+| 85–100 分钟 | 完成自测 | 讨论票数与正确性的关系 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/self-consistency-voting/)。对四道方程的固定答案前缀投票，输出每题的获选答案与命中数。也可手动检查 3.0 和 3 的两票会怎样合并。
+
+~~~powershell
+python experiments/self-consistency-voting/run.py
+~~~
+
+**Windows CPU 实测。** 取 1、3、5 份候选时，正确题数依次为 2、4、3。第二题在三份投票中选出 4，加入后两份后错解 5 以 3 票获胜。
+
+## 自测题与答案
+
+先把等价答案归并，再数票。读表时说明参照配置是否使用贪心解码。
+
+<SelfCheck />

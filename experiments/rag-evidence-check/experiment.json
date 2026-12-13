@@ -1,0 +1,29 @@
+{
+  "id": "rag-evidence-check",
+  "paperId": "issue-13",
+  "type": "teaching",
+  "title": "公告问答中的证据命中与答案正确率",
+  "stack": "Python 标准库",
+  "goal": "通过证据替换、Top-k 和版本筛选，检查检索命中与答案正确是否一起变化。",
+  "source": "六份公告和四道问答由脚本构造。S02 延续前几期的研讨会公告，并为其构造编号 S01 的过期版本。",
+  "datasetTerms": "只使用合成公告，不需要外部语料、API 或模型权重。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": null,
+  "config": "6 份合成公告、4 道地点问题。按查询与公告的预分词交集排序，同分按文档编号排序，仅返回两个查询词都命中的公告。规则阅读器仅读取首条结果。对照全量索引 k=1、k=2、仅现行公告 k=1 及空索引，并单独替换固定查询的证据。",
+  "metrics": "现行公告的 Hit@k、答案完全匹配数和弃答数，均以四道题为分母。",
+  "expected": "把正确公告加入候选列表可以提高 Hit@k。若阅读器继续只用第一条，把 k 调大不会纠正排序错误。提供空索引时，阅读器弃答。",
+  "install": [
+    "python -m pip install -r experiments/rag-evidence-check/requirements.txt"
+  ],
+  "command": "python experiments/rag-evidence-check/run.py",
+  "sourceFile": "experiments/rag-evidence-check/run.py",
+  "requirementsFile": "experiments/rag-evidence-check/requirements.txt",
+  "run": {
+    "at": "2026-12-11T18:20:01.3808786+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · Python 标准库",
+    "command": "python experiments/rag-evidence-check/run.py",
+    "config": "6 份合成公告、4 道地点问题。按查询与公告的预分词交集排序，同分按文档编号排序，仅返回两个查询词都命中的公告。规则阅读器仅读取首条结果。对照全量索引 k=1、k=2、仅现行公告 k=1 及空索引，并单独替换固定查询的证据。",
+    "seconds": 0.2212442,
+    "output": "Python 3.13.9｜仅标准库｜6 份公告、4 道地点问答\n固定查询：研讨会在哪里举行？\n现行公告｜S02｜三楼\n过期公告｜S01｜二楼\n无证据｜无来源｜没有足够的证据\n策略｜Hit@k｜答案完全匹配｜弃答\n全量索引，k=1｜2/4｜2/4｜0/4\n全量索引，k=2｜4/4｜2/4｜0/4\n仅现行公告，k=1｜4/4｜4/4｜0/4\n空索引，k=1｜0/4｜0/4｜4/4"
+  }
+}

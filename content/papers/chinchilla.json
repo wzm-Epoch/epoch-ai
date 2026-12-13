@@ -1,0 +1,174 @@
+{
+  "quiz": {
+    "id": "chinchilla-quiz",
+    "paperId": "issue-16",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "fixed-budget",
+        "type": "single",
+        "prompt": "固定预算 6 × 10²⁰ FLOPs，模型用 20 亿参数时，可训练多少词元？",
+        "sectionId": "motivation",
+        "options": [
+          {
+            "id": "a",
+            "label": "250 亿"
+          },
+          {
+            "id": "b",
+            "label": "500 亿"
+          },
+          {
+            "id": "c",
+            "label": "1000 亿"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "把 N=2×10⁹ 代入 D=C/(6N)，得到 5×10¹⁰。"
+      },
+      {
+        "id": "scaling",
+        "type": "single",
+        "prompt": "按表 2 方法一的平方根律，训练算力增加到 4 倍时，哪个方案对应新的最优规模？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "参数与词元都约为原来的 2 倍"
+          },
+          {
+            "id": "b",
+            "label": "参数与词元都约为原来的 4 倍"
+          },
+          {
+            "id": "c",
+            "label": "参数约为原来的 4 倍，词元保持不变"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "参数和词元各乘 √4=2，其乘积相应增加到 4 倍。"
+      },
+      {
+        "id": "evidence",
+        "type": "multiple",
+        "prompt": "关于第 4 节与表 6 的结果，哪些描述成立？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "Chinchilla 与 Gopher 的预训练 FLOPs 相当。"
+          },
+          {
+            "id": "b",
+            "label": "表 6 的 MMLU 结果相差 7.6 个百分点。"
+          },
+          {
+            "id": "c",
+            "label": "两者使用完全相同的训练配方。"
+          },
+          {
+            "id": "d",
+            "label": "五示例指只用五条数据做预训练。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "表 6 的五示例正确率分别为 67.6% 和 60.0%。优化器、分词和数据配比均有差异。"
+      },
+      {
+        "id": "experiment",
+        "type": "single",
+        "prompt": "在 6 × 10²⁰ FLOPs 的教学实验里，论文拟合式的解析最优参数量约为多少？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "2.50 亿"
+          },
+          {
+            "id": "b",
+            "label": "14.48 亿"
+          },
+          {
+            "id": "c",
+            "label": "40 亿"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "将舍入后的附录系数和该预算代入最优点公式，得到 N 约为 1.448×10⁹，亦通过网格搜索核对。"
+      },
+      {
+        "id": "tradeoff",
+        "type": "open",
+        "prompt": "固定预算时，为什么增加参数可能让拟合损失先降后升？",
+        "sectionId": "method",
+        "answer": "增加参数会降低容量项。按 D=C/(6N)，可处理的训练词元减少，有限词元造成的损失项随之增加。最优点两项关于 log N 的边际变化大小相等。",
+        "explanation": "回答中应同时指出两项的变化方向和固定预算的作用。"
+      },
+      {
+        "id": "boundary",
+        "type": "open",
+        "prompt": "若你要为长期在线服务选模型，还需考虑哪些量？",
+        "sectionId": "limitations",
+        "answer": "在预训练损失和算力之外，明确预计服务请求数、生成长度、部署内存和延迟目标。用相应推理成本与训练成本共同评估，并对候选做目标任务测量。",
+        "explanation": "能够区分预训练阶段的预算与部署后的重复推理成本。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "chinchilla-mmlu",
+      "title": "MMLU 五示例平均正确率",
+      "summary": "按 arXiv 正文表 6 记录 57 个 MMLU 任务的五示例平均结果。",
+      "xLabel": "模型",
+      "yLabel": "正确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.2.2 节，表 6",
+      "data": [
+        {
+          "label": "GPT-3",
+          "value": 43.9
+        },
+        {
+          "label": "Gopher",
+          "value": 60
+        },
+        {
+          "label": "Chinchilla",
+          "value": 67.6
+        }
+      ]
+    },
+    {
+      "id": "chinchilla-wikitext",
+      "title": "WikiText-103 困惑度",
+      "summary": "同一评测上的困惑度，数值越低表示实际词元的平均负对数概率越低。",
+      "xLabel": "模型",
+      "yLabel": "困惑度",
+      "unit": "无量纲",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.2.1 节",
+      "data": [
+        {
+          "label": "Gopher",
+          "value": 7.75
+        },
+        {
+          "label": "Chinchilla",
+          "value": 7.16
+        }
+      ]
+    }
+  ]
+}

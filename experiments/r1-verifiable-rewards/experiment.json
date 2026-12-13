@@ -1,0 +1,29 @@
+{
+  "id": "r1-verifiable-rewards",
+  "paperId": "issue-15",
+  "type": "teaching",
+  "title": "自动判分、奖励权重和组内优势",
+  "stack": "Python 标准库",
+  "goal": "检查数学答案和格式各自提供的信号，观察加权如何改变候选排名。",
+  "source": "脚本构造四道一元一次方程及其候选，包括格式正确但答错、只有正确答案、推导错误但碰巧答对等情况。",
+  "datasetTerms": "只使用合成题和预写候选，无需联网、模型或第三方依赖。",
+  "environment": "Windows · Python 3.13 · CPU",
+  "seed": null,
+  "config": "4 道整系数一元一次方程，每题 4 个预写候选。最终答案分与输出结构分均取 0 或 1，比较格式权重 0、0.25、1、1.5。组内优势用总体标准差，标准差为零的组记为零。",
+  "metrics": "答案分、格式分、总奖励、组内优势，以及逐题最高奖励候选的正确比例再取题均。并列最高的候选均纳入分母。",
+  "expected": "只核对最终答案与输出结构时，推导错误的候选可以得到满分。格式权重足够高时，合规但答错的候选可以排在正确裸答案前面。",
+  "install": [
+    "python -m pip install -r experiments/r1-verifiable-rewards/requirements.txt"
+  ],
+  "command": "python experiments/r1-verifiable-rewards/run.py",
+  "sourceFile": "experiments/r1-verifiable-rewards/run.py",
+  "requirementsFile": "experiments/r1-verifiable-rewards/requirements.txt",
+  "run": {
+    "at": "2026-12-11T19:23:34.9317450+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · Python 标准库",
+    "command": "python experiments/r1-verifiable-rewards/run.py",
+    "config": "4 道整系数一元一次方程，每题 4 个预写候选。最终答案分与输出结构分均取 0 或 1，比较格式权重 0、0.25、1、1.5。组内优势用总体标准差，标准差为零的组记为零。",
+    "seconds": 0.218692,
+    "output": "Python 3.13.9｜仅标准库｜4 道合成方程，每题 4 个候选\n固定题：3x+5=41，标准答案 12；格式权重 0.25\n候选｜答案分｜格式分｜总奖励｜组内优势\n正确且合规｜1｜1｜1.25｜+0.7625\n错误但合规｜0｜1｜0.25｜-1.6775\n正确的裸答案｜1｜0｜1.00｜+0.1525\n推导有误但答案正确｜1｜1｜1.25｜+0.7625\n格式权重｜各题最高奖励候选的答案正确比例（题均）\n0｜100.00%\n0.25｜100.00%\n1｜75.00%\n1.5｜50.00%\n已核对判分、同分组优势和无效答案。"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "pagedattention-block-cache",
+  "paperId": "issue-21",
+  "type": "teaching",
+  "title": "比较连续预留并复用 KV 块",
+  "stack": "Python 标准库",
+  "goal": "用三条请求区分有效槽位、预留空间和块尾空余，检查请求结束时物理块的复用。",
+  "source": "依据 PagedAttention 会议论文第 4.1–4.2 节，使用合成长度和自定义物理块池。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "请求长度 3、7、10，连续上限 12，每块 4 槽位。结束 B 后为长度 8 的 D 重新分配。",
+  "metrics": "有效槽位、已分配槽位、块尾空余、逻辑块到物理块的映射。",
+  "expected": "分块节省 12 个已分配槽位，B 释放的两个物理块能安全复用。",
+  "install": [
+    "python -m pip install -r experiments/pagedattention-block-cache/requirements.txt"
+  ],
+  "command": "python experiments/pagedattention-block-cache/run.py",
+  "sourceFile": "experiments/pagedattention-block-cache/run.py",
+  "requirementsFile": "experiments/pagedattention-block-cache/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:20.6443222+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/pagedattention-block-cache/run.py",
+    "config": "请求长度 3、7、10，连续上限 12，每块 4 槽位。结束 B 后为长度 8 的 D 重新分配。",
+    "seconds": 0.3077094,
+    "output": "Python 3.13.9｜标准库｜每块 4 个 KV 槽位\n连续预留｜36 槽位｜有效 20｜空余 16\n按需分块｜24 槽位｜有效 20｜块尾空余 4\n逻辑块到物理块｜{'A': [4], 'B': [1, 6], 'C': [0, 3, 5]}\nB 完成后释放 [1, 6]，长度 8 的 D 复用 [1, 6]"
+  }
+}

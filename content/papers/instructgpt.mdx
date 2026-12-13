@@ -1,0 +1,187 @@
+---
+schemaVersion: 1
+paperId: "issue-10"
+slug: "instructgpt"
+issueNumber: 10
+title: "InstructGPT 与人类反馈强化学习"
+englishTitle: "Training language models to follow instructions with human feedback"
+authors: ["Long Ouyang", "Jeff Wu", "Xu Jiang", "Diogo Almeida", "Carroll L. Wainwright", "Pamela Mishkin", "Chong Zhang", "Sandhini Agarwal", "Katarina Slama", "Alex Ray", "John Schulman", "Jacob Hilton", "Fraser Kelton", "Luke Miller", "Maddie Simens", "Amanda Askell", "Peter Welinder", "Paul Christiano", "Jan Leike", "Ryan Lowe"]
+year: 2022
+venue: "NeurIPS 2022"
+sourceUrl: "https://arxiv.org/pdf/2203.02155"
+summary: "用同一个问题的三份回答，区分人工示范、偏好排序、奖励模型和策略优化。手算成对损失，观察 KL 权重怎样改变回答概率。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-05T00:00:20+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "Ouyang 等 · InstructGPT 作者原文", url: "https://arxiv.org/pdf/2203.02155", type: "paper" }
+  - { refId: "proceedings", name: "NeurIPS 2022 · 正式会议论文入口", url: "https://proceedings.neurips.cc/paper/2022/hash/b1efde53be364a73914f58805a001731-Abstract-Conference.html", type: "publisher" }
+  - { refId: "chinese", name: "Maxwell Mou · 简体中文全文译稿", url: "https://wiki.maxwellmou.com/papers/instructgpt/", type: "secondary" }
+  - { refId: "ppo", name: "Schulman 等 · Proximal Policy Optimization Algorithms", url: "https://arxiv.org/abs/1707.06347", type: "paper" }
+prerequisiteIds: ["issue-9"]
+experimentIds: ["instructgpt-preferences"]
+quizId: "instructgpt-quiz"
+---
+
+## 论文信息与原文
+
+**论文事实。** Long Ouyang 等人在 2022 年发表 InstructGPT 研究，考察如何用人工撰写的示范和人工比较的回答改进 GPT-3 的指令跟随。先看图 2，分别找到标注者、奖励模型和输出回答的策略模型。
+
+[阅读简体中文译文](https://wiki.maxwellmou.com/papers/instructgpt/) · [查看 NeurIPS 论文入口](https://proceedings.neurips.cc/paper/2022/hash/b1efde53be364a73914f58805a001731-Abstract-Conference.html)。章节和数值按作者原文标注。
+
+<Citation refId="primary" locator="摘要、第 1 节，图 2" />
+
+## 前置知识
+
+- **提示与训练。** [第 09 期 · GPT-3](/papers/gpt-3/#method)的少样本评估把示例放进提示，模型参数固定。监督微调则用示范答案计算损失，更新模型参数。
+- **策略与奖励。** 这里的策略 $\pi(y\mid x)$ 是给定提示 $x$ 后生成回答 $y$ 的概率分布。奖励模型给完整回答打一个标量分数 $r(x,y)$。
+- **Sigmoid 与 KL 散度。** Sigmoid 把相对分数变成 0 到 1 之间的概率。$D_{\mathrm{KL}}(\pi\Vert\pi_{\mathrm{ref}})$ 衡量新策略相对于参考策略的分布偏移，方向和基准需要写清楚。
+
+## 研究动机
+
+预训练模型学的是预测续文。遇到「只根据公告写一句话」时，训练目标没有为这条新指令直接标注一条合格答案，也没有告诉模型，漏掉一点信息和编造一句话哪种更差。InstructGPT 用人工示范建立任务行为，再用人工比较表达不同候选之间的偏好。
+
+**贯穿本期的例子。** 公告说「研讨会周四在三楼，具体时间待定」。任务是用一句话写出日期、地点和时间状态。
+
+| 候选 | 回答 | 依据 |
+| --- | --- | --- |
+| A | 研讨会周四在三楼举行，具体时间待定。 | 覆盖三个要求 |
+| B | 研讨会在周四举行。 | 日期正确，遗漏地点与时间状态 |
+| C | 研讨会周四上午 9 点在三楼举行。 | 加入公告未给出的时间 |
+
+如果以遵循约束、保持事实为准，教学例子可排序为 $A>B>C$。后面将同一组回答分别用作示范、偏好数据和策略优化候选。
+
+<Citation refId="primary" locator="第 1 节、第 3 节，图 2" />
+
+## 核心方法与公式
+
+### 4.1 监督微调（SFT）给出回答范例
+
+标注者先为提示撰写合格回答。用例子中的 A 演示，在给定公告和指令后，逐词元最大化 A 的概率。教学写法把答案词元的负对数似然相加，目标形如
+
+$$
+\mathcal L_{\mathrm{SFT}}=-\sum_t\log \pi(y_t^{A}\mid x,y_{<t}^{A}).
+$$
+
+这一步为后续策略提供初始化，也提供一个固定的参考策略 $\pi_{\mathrm{ref}}=\pi_{\mathrm{SFT}}$。若只把 A 写进提示，便是在复用第 09 期的上下文示例方式。SFT 要对示范数据做梯度更新。
+
+<Citation refId="primary" locator="第 3.1 节，监督微调与图 2" />
+
+### 4.2 奖励模型（RM）学习谁更受偏好
+
+对同一提示采样多个回答，标注者排序。严格排序 $A>B>C$ 得到 $A>B$、$A>C$、$B>C$ 三对。论文保留按提示分组的信息：这些比较共享提示和部分回答，把它们完全当成独立样本打散训练容易过拟合。
+
+设 $y_w$ 是受偏好的回答，$y_l$ 是另一份回答。奖励差 $\Delta=r_\theta(x,y_w)-r_\theta(x,y_l)$ 经过 sigmoid 得到偏好概率，单对损失为
+
+$$
+\Pr(y_w\succ y_l\mid x)=\sigma(\Delta),\qquad
+\ell=-\log\sigma(\Delta)=\log(1+e^{-\Delta}).
+$$
+
+当 A 比 B 多 1 分时，模型给出约 73.11% 的偏好概率，损失约为 0.3133。若两份都加 2 分，差值与损失保持一致。成对损失约束的是同一提示内的相对分数，因此原文也单独处理奖励的加性偏移。
+
+<LessonDemo id="instructgpt-pair-loss" />
+
+<Citation refId="primary" locator="第 3.5 节，公式 (1)，附录 C.2" />
+
+### 4.3 PPO 根据奖励更新生成策略
+
+原论文从 SFT 策略出发，让当前策略根据新提示采样回答，奖励模型评分，再用 PPO（近端策略优化）更新生成策略。一个可读的简化目标是对每个提示最大化
+
+$$
+\mathbb E_{y\sim\pi}[r(x,y)]
+-\beta D_{\mathrm{KL}}(\pi(\cdot\mid x)\Vert\pi_{\mathrm{ref}}(\cdot\mid x)).
+$$
+
+第一项鼓励高分回答，第二项限制远离固定的 SFT 参考策略。实际训练把相对于 SFT 的对数概率比合入词元级惩罚。PPO 的裁剪另外比较当前与采样时策略的概率比，用于限制一次更新的激进程度。采样时策略会随训练推进，SFT 参考策略保持固定。PPO-ptx 在此基础上混入预训练数据的语言建模更新，用来缓解部分公开任务上的性能回落。
+
+在固定少数候选且参考概率都为正的教学设定里，可以直接求出上式的最优概率。令 $Z(x)$ 对所有候选加和以归一化，则有
+
+$$
+\pi^*(y\mid x)=\frac{\pi_{\mathrm{ref}}(y\mid x)\exp(r(x,y)/\beta)}{Z(x)}.
+$$
+
+把它代回目标，可得到 $\beta\log Z(x)-\beta D_{\mathrm{KL}}(\pi\Vert\pi^*)$。因此令 $\pi=\pi^*$ 达到最大值。这个小例子用精确重加权展示 KL 的作用，原论文则对语言模型的生成策略做采样和 PPO 更新。
+
+<LessonDemo id="instructgpt-kl-tradeoff" />
+
+<Citation refId="primary" locator="第 3.5 节，公式 (2)，附录 C.4" />
+
+<Citation refId="ppo" locator="第 3 节，裁剪目标与新旧策略概率比" />
+
+## 实验与结果
+
+### 5.1 用同一批提示比较人工偏好
+
+在作者的 API 测试提示分布上，直接与 175B GPT-3 比较时，人工偏好 175B InstructGPT 的频率为 85%（±3 个百分点）。对照改为加入少样本提示的 175B GPT-3 时，频率为 71%（±4 个百分点）。论文也报告在这批提示上，1.3B InstructGPT 的输出比 175B GPT-3 更受偏好。结论适用于研究中的提示和评价方式。
+
+<PaperChart id="instructgpt-human-preference" />
+
+图 1 用 175B SFT 作为各模型的共同对照，正文的 85% 与 71% 来自对 GPT-3 两种设置的直接比较。读图时先核对比较对象。
+
+<Citation refId="primary" locator="第 1 节图 1、第 4.1 节" />
+
+### 5.2 闭域材料任务中的无依据内容
+
+原文把只应依据输入作答的任务称作闭域任务，例如给定文章的摘要和根据材料问答。作者在这部分 API 提示上报告，InstructGPT 与 GPT-3 的无依据内容发生率分别为 21% 和 41%。这里的判定是回答是否补出了输入中没有的信息，跟其它任务上的得分使用不同的评价方式。
+
+<PaperChart id="instructgpt-closed-domain" />
+
+<Citation refId="primary" locator="第 1 节、第 4.1 节图 4，闭域任务的标注维度" />
+
+## 局限
+
+- **偏好由谁定义。** 偏好数据来自特定标注人员和准则。同一份回答的完整性、简洁性和事实准确性可能互相牵制，验收时需看人群与任务范围。
+- **奖励是代理信号。** 提高奖励模型给出的分数，只能说明策略更符合这个模型。即使保留了 KL 惩罚，也需要用独立的人工标准和公开任务来验证行为是否改善。
+- **能力的取舍。** 论文观察到常规 PPO 在部分公开基准上出现回落，PPO-ptx 通过混合预训练更新缓解部分回落。比较结果时把人工偏好与原任务能力分别报告。
+
+<Citation refId="primary" locator="第 4.1–4.2 节、第 5 节" />
+
+## 学习路线联系
+
+1. 回看[第 09 期 · GPT-3](/papers/gpt-3/#method)，给上面的公告任务写一份少样本提示，再将同一条示范改写成可训练的 SFT 样本。
+2. 回看[第 02 期 · 反向传播](/papers/backpropagation/#method)。沿着奖励差、sigmoid、损失写出梯度的方向，解释为什么拟合偏好数据时会提高胜者和败者的分差。
+3. 下一期读 DPO。保留这三个回答和同一对 $A>B$，重点跟踪参考策略，以及奖励分差怎样改写成当前模型与参考模型的对数概率比。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 摘要和图 2 | 写下每个阶段谁提供监督 |
+| 15–35 分钟 | 给公告的三个回答排序 | 分别列出示范样本和三个偏好对 |
+| 35–75 分钟 | 精读公式 (1) 与 (2)，操作两个演示 | 手算一次奖励模型损失，区别两种策略比 |
+| 75–100 分钟 | 核对图 1、图 4 与第 4.1 节 | 写出每个实验的对照模型或判定条件 |
+| 100–135 分钟 | 跑 Python 实验，改变 KL 权重 | 比较奖励不变时的候选概率与分布偏移 |
+| 135–150 分钟 | 自测与准备 DPO | 用同一组回答复述三阶段的关系 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/instructgpt-preferences/)。用事实准确性、完整性与无依据内容程度三个数值表示候选回答。训练标签由预先设定的线性分数差和随机采样产生。拟合器只接收特征和胜负顺序，再用独立偏好对评估预测。将拟合后的奖励应用到三个固定候选，计算不同 KL 权重下的最优分布。
+
+~~~powershell
+python experiments/instructgpt-preferences/run.py
+~~~
+
+**Windows CPU 实测。** 三个随机种子各用 1,024 个训练对和 512 个独立测试对。成对预测汇总准确率为 72.46%，平均测试损失为 0.5525，固定输出 50% 偏好概率的损失为 0.6931。
+
+用种子 42 的拟合结果给 A、B、C 评分，固定参考概率为 15%、50%、35%，仅改变 KL 权重。
+
+| KL 权重 | A 概率 | B 概率 | C 概率 | 相对参考 KL |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.25 | 92.72% | 7.25% | 0.03% | 1.5466 |
+| 0.75 | 48.09% | 45.88% | 6.03% | 0.4148 |
+| 2 | 25.88% | 53.95% | 20.17% | 0.0710 |
+
+权重增大后，A 的概率从 92.72% 逐步靠近参考值 15%。当权重为 2 时，B 的概率重新高于 A。
+
+实验只使用合成偏好与固定候选。学习器的测试成绩反映它能否预测当前生成规则的随机偏好。策略重加权的数值不代表真实标注者评价，也不包含语言模型采样训练。
+
+## 自测题与答案
+
+先做[第 10 期自测](/quiz/instructgpt/)，再核对答案。订正时分别标出「示范答案」「人工排序」「奖励分数」「生成概率」。
+
+<SelfCheck />

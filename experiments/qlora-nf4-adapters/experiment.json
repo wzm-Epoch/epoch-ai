@@ -1,0 +1,29 @@
+{
+  "id": "qlora-nf4-adapters",
+  "paperId": "issue-20",
+  "type": "teaching",
+  "title": "打包 NF4 权重并更新冻结基座上的适配器",
+  "stack": "Python 标准库",
+  "goal": "用小矩阵计算 NF4 重建误差，验证只有低秩因子被更新，并按矩阵大小估算三类存储。",
+  "source": "根据 QLoRA 正式版第 3 节和 bitsandbytes 0.46.1 的 NF4 码表，使用合成权重、输入向量与目标。",
+  "datasetTerms": "所有示例均由脚本定义，无需模型、外部数据、网络或第三方依赖。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "2×4 权重按行分块，用原始浮点缩放值和最近的 NF4 码点重建；用学习率 0.2 训练秩 1 适配器两步；另按 4096×4096 矩阵估算存储。",
+  "metrics": "实际 4 位索引字节数、逐块重建、全矩阵重建 MSE、适配器逐步拟合 MSE、基座载荷和元数据字节数。",
+  "expected": "8 个索引占 4 字节。重建有误差，但冻结基座和量化索引时，适配器更新仍可降低教学目标上的拟合误差。",
+  "install": [
+    "python -m pip install -r experiments/qlora-nf4-adapters/requirements.txt"
+  ],
+  "command": "python experiments/qlora-nf4-adapters/run.py",
+  "sourceFile": "experiments/qlora-nf4-adapters/run.py",
+  "requirementsFile": "experiments/qlora-nf4-adapters/requirements.txt",
+  "run": {
+    "at": "2026-12-12T00:31:08.3516498+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/qlora-nf4-adapters/run.py",
+    "config": "2×4 权重按行分块，用原始浮点缩放值和最近的 NF4 码点重建；用学习率 0.2 训练秩 1 适配器两步；另按 4096×4096 矩阵估算存储。",
+    "seconds": 0.1353009,
+    "output": "Python 3.13.9｜标准库｜NF4 重建与冻结基座\n块 1｜缩放=2.0000｜索引=[0, 3, 9, 14]｜重建=[-2.0, -0.789835, 0.32186, 1.445914]\n块 2｜缩放=1.2000｜索引=[15, 4, 8, 11]｜重建=[1.2, -0.34133, 0.095496, 0.405498]\n8 个权重｜4 字节 NF4 载荷｜重建 MSE=0.004639\n只更新 A/B｜拟合 MSE：0.62500000 → 0.18906250 → 0.01768860\n4096×4096｜权重载荷 8,388,608 字节｜FP32 缩放 1,048,576 字节\n双重量化缩放 266,240 字节｜秩 16 BF16 适配器 262,144 字节"
+  }
+}

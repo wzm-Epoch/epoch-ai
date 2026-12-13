@@ -1,0 +1,140 @@
+---
+schemaVersion: 1
+paperId: "issue-20"
+slug: "qlora"
+issueNumber: 20
+title: "QLoRA 与量化基座上的低秩微调"
+englishTitle: "QLoRA: Efficient Finetuning of Quantized LLMs"
+authors: ["Tim Dettmers", "Artidoro Pagnoni", "Ari Holtzman", "Luke Zettlemoyer"]
+year: 2023
+venue: "NeurIPS 2023"
+sourceUrl: "https://arxiv.org/abs/2305.14314"
+summary: "用小矩阵手算 NF4 的重建误差，追踪冻结基座、量化元数据和可训练的低秩因子各占多少空间。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 130
+studyMinutes: [15, 15, 40, 20, 25, 15]
+status: "published"
+publishedAt: "2026-12-12T08:07:30+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2305.14314", type: "paper" }
+  - { refId: "conference", name: "NeurIPS · 会议论文页面", url: "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1feb87871436031bdc0f2beaa62a049b-Abstract-Conference.html", type: "publisher" }
+  - { refId: "primary", name: "Dettmers 等 · NeurIPS 2023 论文", url: "https://proceedings.neurips.cc/paper_files/paper/2023/file/1feb87871436031bdc0f2beaa62a049b-Paper-Conference.pdf", type: "paper" }
+  - { refId: "nf4-codebook", name: "bitsandbytes 0.46.1 · NF4 码表", url: "https://raw.githubusercontent.com/bitsandbytes-foundation/bitsandbytes/0.46.1/bitsandbytes/functional.py", type: "teaching" }
+prerequisiteIds: ["issue-12"]
+experimentIds: ["qlora-nf4-adapters"]
+quizId: "qlora-quiz"
+---
+
+## 论文信息与原文
+
+Dettmers 等人在 NeurIPS 2023 发表 QLoRA。先读第 3 节的公式（5）–（6），从储存的 NF4 索引追踪到反量化的基座权重，再看第 4 节表 2 和表 3，分清两张表各自在测什么。本文章节与表号均依据会议版。
+
+<Citation refId="primary" locator="第 3–4 节，公式（5）–（6），表 2–3" />
+
+## 前置知识
+
+- 回看[第 12 期 · LoRA](/papers/lora/#method)，复核 $\Delta W=BA$ 的形状与秩上界。基座提供原来的线性变换，两个低秩因子提供任务相关的增量。
+- 区分存储、计算和训练状态。4 位可以为 16 个码点各分配一个索引，而缩放值、前向计算、激活与优化器状态可占用不同精度的空间。
+- 温习均方误差。给定 $n$ 个重建权重，$\mathrm{MSE}=\frac{1}{n}\sum_j(w_j-\widehat w_j)^2$。
+
+## 研究动机
+
+LoRA 大幅减少了需要更新的参数。模型仍要使用冻结的预训练权重做前向和反向计算，因此基座的存储量依然影响可微调的模型规模。QLoRA 将这批权重以低精度格式持有，计算时反量化，并在梯度穿过基座分支的同时只更新低秩适配器权重。论文另外压缩缩放常数，为临时的显存峰值提供优化器分页机制。
+
+<Citation refId="primary" locator="摘要，第 2–3 节" />
+
+## 核心方法与公式
+
+### NF4 分块量化
+
+NF4 用标准正态分布的分位数构造 16 个非等距码点，码表包含精确的 0。按块计算绝对最大值 $s=\max_j |w_j|$，以 $s$ 归一化该块，再给每个归一化值选择最近的码点。$s=0$ 时整块可以用零码点表示。设码表为 $q_0,\ldots,q_{15}$，对于 $s>0$ 有
+
+$$
+k_j=\arg\min_{0\le i\le 15}\left|\frac{w_j}{s}-q_i\right|,\qquad \widehat w_j=s\,q_{k_j}.
+$$
+
+**教学解释。** 对同一块的权重 $0.3$ 和 $-2$，若其余权重的绝对值不超过 2，则 $s=2$。归一化后的 $0.15$ 选中零起始索引 9，码点约为 $0.1609302$，重建约为 $0.3218604$，绝对误差约为 $0.0218604$。调整滑块时，重建权重只在跨过两个码点的中点后改变。
+
+<Citation refId="primary" locator="第 3 节，4-bit NormalFloat Quantization，公式（4）" />
+<Citation refId="nf4-codebook" locator="get_4bit_type 的 nf4 分支" />
+
+<LessonDemo id="qlora-nf4-reconstruction" />
+
+### 双重量化和分页优化器
+
+第一层量化给每 64 个权重附一个 FP32 缩放值。双重量化把这些缩放值中心化后再以 8 位浮点数保存，每 256 个缩放值共享一个第二层 FP32 缩放值。按论文的平均开销口径计算，每个基座权重对应的缩放元数据由 $32/64=0.5$ 位降为
+
+$$
+\frac{8}{64}+\frac{32}{64\times256}\approx 0.127\text{ 位}.
+$$
+
+加上 4 位索引，基座权重平均约占 4.127 位。这个公式只算索引和两层缩放值，中心偏移、末尾填充和其他运行时状态另计。分页优化器把优化器状态放到统一内存中，通过按需在 CPU 与 GPU 间迁移来应对显存尖峰。是否发生分页、以及迁移的时间成本，都依赖训练负载和硬件。
+
+<LessonDemo id="qlora-storage-budget" />
+
+<Citation refId="primary" locator="第 3 节，Double Quantization 与 Paged Optimizers" />
+
+### 冻结基座上的低秩更新
+
+沿用 LoRA 的列向量写法，令 $x\in\mathbb R^d$，$W\in\mathbb R^{m\times d}$，$A\in\mathbb R^{r\times d}$，$B\in\mathbb R^{m\times r}$。把两层反量化后的权重记为 $\widehat W$，带缩放的计算为
+
+$$
+y=\widehat W x+\frac{\alpha}{r}\,BAx.
+$$
+
+会议版公式（5）采用批量行向量，适配器的缩放因子在第 2 节的 LoRA 公式中给出。BF16 用于这一配置的矩阵乘法与梯度计算。基座参与输入梯度，例如其分支对输入的梯度为 $\widehat W^{\mathsf T}\nabla_y L$。优化器只更新 $A$ 和 $B$，可训练的低秩权重数为 $r(d+m)$。
+
+<Citation refId="primary" locator="第 2 节 LoRA，第 3 节 QLoRA，公式（5）–（6）" />
+
+## 实验与结果
+
+**量化后的语言建模。** 表 2 汇总 125M 到 13B 的 OPT、BLOOM、LLaMA 和 Pythia 在 Pile Common Crawl 上的平均困惑度。Int4 为 34.34，两种 Float4 为 31.07 和 29.48，NF4 加双重量化为 27.41。此处困惑度越低越好，比较的是量化后的模型。
+
+<PaperChart id="qlora-quantized-perplexity" />
+
+**适配器微调后的准确率。** 表 3 在 7B、13B、33B、65B 四种 LLaMA 规模上分别用 Alpaca 和 FLANv2 做适配器微调。八个组合的 MMLU 5-shot 测试准确率平均值分别为 BF16 53.0%、Float4 52.2%、NF4 加双重量化 53.1%。其中 BF16 也使用适配器微调。举例看 33B 的 FLANv2 一列，BF16 是 60.5%，NF4 加双重量化是 59.2%。平均值接近时仍可逐列检查差异。
+
+<PaperChart id="qlora-mmlu-adapters" />
+
+## 局限
+
+- **基座载荷只是训练显存的一部分。** 论文报告可在单张 48 GB GPU 上微调 65B 模型。序列长度、批量、激活、梯度检查点、适配器覆盖层数和实现都会影响峰值。
+- **结论取决于任务和对照方案。** 表 2 测量困惑度，表 3 比较三种存储格式上的适配器微调。第 4 节对小模型另有全量微调对照。
+- **码点按权重分布设计。** 极端值会抬高整块共享的缩放值，小权重的误差可能随之变化。实际重建还受分块方式、权重分布和缩放值压缩影响。
+
+<Citation refId="primary" locator="摘要，第 3–4 节，第 7 节，附录 C" />
+
+## 学习路线联系
+
+- 回读[第 12 期 · LoRA](/papers/lora/#method)，保留同一组 $A$、$B$ 形状，把基座分支替换为从 NF4 重建的 $\widehat W$，再计算低秩更新。
+- 对照[第 19 期 · Switch Transformers](/papers/switch-transformers/#method)，分别写下「哪些权重参与某个词元的计算」「哪些权重被训练更新」以及「权重怎样存储」。
+- 在[学习路线](/roadmap/)可以看到第 21 期 PagedAttention 的安排。它讨论推理请求的 KV 缓存分块。本期的分页优化器管理训练期间的优化器状态。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 看公式（5）–（6），复习 LoRA | 画出基座分支和适配器分支 |
+| 15–30 分钟 | 用纸算分块缩放与最近码点 | 写出 $0.3$ 对应的索引和重建值 |
+| 30–70 分钟 | 读 NF4、双重量化和分页优化器 | 算出每个基座权重的额外缩放位数 |
+| 70–90 分钟 | 对照表 2 与表 3 | 分辨平均困惑度和 MMLU 平均准确率 |
+| 90–115 分钟 | 运行 Python 教学实验 | 对照重建误差、训练损失和存储估计 |
+| 115–130 分钟 | 做自测并画反向传播路径 | 标出可更新参数以及输入梯度的路径 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/qlora-nf4-adapters/)。脚本按 2×4 矩阵的两行打包 NF4 索引，用原始浮点缩放值重建，再对冻结基座上的秩 1 适配器做两步梯度下降。双重量化部分按论文给出的分块规模计算字节预算。
+
+~~~powershell
+python experiments/qlora-nf4-adapters/run.py
+~~~
+
+**Windows CPU 实测。** 8 个索引打包成 4 字节，权重重建 MSE 为 $0.004639$。冻结基座后，教学目标的拟合 MSE 从 $0.62500000$ 降至 $0.18906250$，第二步降至 $0.01768860$。另一个 4096×4096 层的公式估计给出 8,388,608 字节的 NF4 索引、266,240 字节的双重量化缩放，以及 262,144 字节的秩 16 BF16 适配器权重。
+
+## 自测题与答案
+
+先用归一化值选码点，再乘回块缩放值。提交后复核 4 位索引、缩放元数据和 BF16 适配器各自的计数单位。
+
+<SelfCheck />

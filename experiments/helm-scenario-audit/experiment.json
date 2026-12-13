@@ -1,0 +1,29 @@
+{
+  "id": "helm-scenario-audit",
+  "paperId": "issue-30",
+  "type": "teaching",
+  "title": "同时核对公告和数学的准确率、稳定性与成本",
+  "stack": "Python 标准库",
+  "goal": "用同样的记录方式比较两个场景及其同义扰动，观察汇总如何隐藏场景差异。",
+  "source": "依据 HELM 的场景与指标组织方式、逐题鲁棒性思路。输入与输出均为本期固定教学材料。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "两个场景各两题，每题包含一个原题和一个保持答案的改写，比较短答与带检查两组固定输出。",
+  "metrics": "原题准确率，扰动准确率，成对全对率，每次输出的平均分段成本。",
+  "expected": "带检查在原题上更多正确，短答在扰动后更多正确。两种配置汇总成对全对均为 2/4。",
+  "install": [
+    "python -m pip install -r experiments/helm-scenario-audit/requirements.txt"
+  ],
+  "command": "python experiments/helm-scenario-audit/run.py",
+  "sourceFile": "experiments/helm-scenario-audit/run.py",
+  "requirementsFile": "experiments/helm-scenario-audit/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:44:31.2223213+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/helm-scenario-audit/run.py",
+    "config": "两个场景各两题，每题包含一个原题和一个保持答案的改写，比较短答与带检查两组固定输出。",
+    "seconds": 0.1512101,
+    "output": "Python 3.13.9｜标准库｜4 条输入及其扰动｜固定输出\n公告｜研讨会在哪里举行？｜改写 研讨会的会场在何处？｜标准答案 三楼\n公告｜答疑会采用什么形式？｜改写 如何参加答疑会？｜标准答案 线上\n数学｜求 2x+1=7 的 x。｜改写 把 1 加到 2x 得到 7，x 是多少？｜标准答案 3\n数学｜求 3x-2=10 的 x。｜改写 已知 3x 比 10 大 2，求 x。｜标准答案 4\n短答｜公告｜原题 1/2｜扰动 1/2｜成对全对 0/2｜平均成本 1.0 教学单位\n短答｜数学｜原题 2/2｜扰动 2/2｜成对全对 2/2｜平均成本 1.0 教学单位\n短答｜合计｜原题 3/4｜扰动 3/4｜成对全对 2/4｜平均成本 1.0 教学单位\n带检查｜公告｜原题 2/2｜扰动 1/2｜成对全对 1/2｜平均成本 3.0 教学单位\n带检查｜数学｜原题 2/2｜扰动 1/2｜成对全对 1/2｜平均成本 3.0 教学单位\n带检查｜合计｜原题 4/4｜扰动 2/4｜成对全对 2/4｜平均成本 3.0 教学单位"
+  }
+}

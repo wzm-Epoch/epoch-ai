@@ -1,0 +1,187 @@
+{
+  "quiz": {
+    "id": "react-reasoning-quiz",
+    "paperId": "issue-26",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "tool-observation",
+        "type": "single",
+        "prompt": "工具行动 Search 返回了一条旧公告和更新 ID。哪项是这次的观察？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "读取工具收到的旧公告与更新 ID"
+          },
+          {
+            "id": "b",
+            "label": "工具还没有执行前的检索意图"
+          },
+          {
+            "id": "c",
+            "label": "无证据写出的最终答案"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "工具返还的信息加入历史，供下一步选择。"
+      },
+      {
+        "id": "budget-one",
+        "type": "single",
+        "prompt": "研讨会用掉一次 Search 后只有 S01，预算上限也是 1。脚本的分步策略会如何回答？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "调用 Lookup 并答三楼"
+          },
+          {
+            "id": "b",
+            "label": "返回证据不足"
+          },
+          {
+            "id": "c",
+            "label": "直接按 S01 答二楼"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "旧记录需要二次确认，当前预算已用尽。"
+      },
+      {
+        "id": "record-trace",
+        "type": "multiple",
+        "prompt": "为核对教学策略，应记录哪些信息？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "实际工具行动"
+          },
+          {
+            "id": "b",
+            "label": "工具返回的记录和 ID"
+          },
+          {
+            "id": "c",
+            "label": "最终答案、引用与调用数"
+          },
+          {
+            "id": "d",
+            "label": "只记录模型自称已验证"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "可追溯的交互记录让读者检查证据是怎样进入答案的。"
+      },
+      {
+        "id": "compare-react",
+        "type": "single",
+        "prompt": "表 1 同一组 PaLM-540B 提示实验里，ReAct 单独使用相对 CoT 怎样？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "HotpotQA 更低，FEVER 更高"
+          },
+          {
+            "id": "b",
+            "label": "两个任务都更高"
+          },
+          {
+            "id": "c",
+            "label": "两个任务都更低"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "HotpotQA 为 27.4 对 29.4，FEVER 为 60.9 对 56.3。"
+      },
+      {
+        "id": "call-count",
+        "type": "open",
+        "prompt": "三道题中两道要读取更正版，一道首次就命中现行公告。按需查询需要几次调用？",
+        "sectionId": "python-practice",
+        "answer": "2+2+1=5 次。两道更新题各用一次搜索和一次查询，另一道只搜索一次。",
+        "explanation": "预算为上限，完成取证后即可结束。"
+      },
+      {
+        "id": "trace-error",
+        "type": "open",
+        "prompt": "若工具返回里提供了无效的更新 ID，你会怎样扩展规则？",
+        "sectionId": "limitations",
+        "answer": "尝试查询该 ID，把未命中写入轨迹。若还有预算，可换查询寻找可核对的现行公告。无法确认时弃答。",
+        "explanation": "允许再次查询，但每次仍计入预算并保存返回结果。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "react-hotpot-em",
+      "title": "HotpotQA 问答的完全匹配率",
+      "summary": "PaLM-540B 提示实验。组合一列为 ReAct 失败后回退 CoT-SC。",
+      "xLabel": "提示方式",
+      "yLabel": "完全匹配率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.2 节，表 1",
+      "data": [
+        {
+          "label": "Act",
+          "value": 25.7
+        },
+        {
+          "label": "ReAct",
+          "value": 27.4
+        },
+        {
+          "label": "CoT",
+          "value": 29.4
+        },
+        {
+          "label": "ReAct→SC",
+          "value": 35.1
+        }
+      ]
+    },
+    {
+      "id": "react-fever-accuracy",
+      "title": "FEVER 事实核验的准确率",
+      "summary": "PaLM-540B 提示实验。组合一列为 CoT-SC 票数未达阈值时使用 ReAct。",
+      "xLabel": "提示方式",
+      "yLabel": "准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.2 节，表 1",
+      "data": [
+        {
+          "label": "Act",
+          "value": 58.9
+        },
+        {
+          "label": "ReAct",
+          "value": 60.9
+        },
+        {
+          "label": "CoT",
+          "value": 56.3
+        },
+        {
+          "label": "SC→ReAct",
+          "value": 64.6
+        }
+      ]
+    }
+  ]
+}

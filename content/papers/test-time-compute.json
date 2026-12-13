@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "test-time-compute-quiz",
+    "paperId": "issue-29",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "fixed-budget",
+        "type": "single",
+        "prompt": "两易两难，每个候选 20 教学词元。每道难题用 3 个候选，预算为 160 时每道易题能用几个？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "1"
+          },
+          {
+            "id": "b",
+            "label": "2"
+          },
+          {
+            "id": "c",
+            "label": "3"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "两道难题用 6 个，共 120 教学词元。余下 40 平分两道易题，每道 1 个。"
+      },
+      {
+        "id": "verifier-selection",
+        "type": "single",
+        "prompt": "候选中有正解，获选者却是错解，最直接的原因在哪一环？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "验证器选错"
+          },
+          {
+            "id": "b",
+            "label": "生成器没有生成正解"
+          },
+          {
+            "id": "c",
+            "label": "数学题一定没有标准答案"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "给定已有正解，应检查它和错误候选的排序。"
+      },
+      {
+        "id": "budget-details",
+        "type": "multiple",
+        "prompt": "公平比较两个推理配置时，哪些量值得报告？",
+        "sectionId": "limitations",
+        "options": [
+          {
+            "id": "a",
+            "label": "生成词元或其他计算预算"
+          },
+          {
+            "id": "b",
+            "label": "验证器的开销和获选方式"
+          },
+          {
+            "id": "c",
+            "label": "题目难度分箱的方法"
+          },
+          {
+            "id": "d",
+            "label": "只看参数数就省略全部推理成本"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "预算、选择办法和测试题难度都影响结论。"
+      },
+      {
+        "id": "relative-reading",
+        "type": "single",
+        "prompt": "图 1 右上难题的 −11.8% 是怎样的读数？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "小模型修订相对大模型基线的准确率低 11.8%"
+          },
+          {
+            "id": "b",
+            "label": "小模型准确率必为负"
+          },
+          {
+            "id": "c",
+            "label": "两个配置都错了 11.8 道题"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "这里的量是相对准确率变化，绝对百分点差还取决于基线。"
+      },
+      {
+        "id": "zero-gain",
+        "type": "open",
+        "prompt": "若易题首个候选已经正确，而一份难题的正解只在第三个候选出现，解释移动预算的收益。",
+        "sectionId": "python-practice",
+        "answer": "从易题减少一个候选可保持易题正确，同时让难题的正解进入候选池。如果验证器能选中正解，整组准确率会上升。",
+        "explanation": "判断收益要同时看新候选和评分。"
+      },
+      {
+        "id": "oracle-estimation",
+        "type": "open",
+        "prompt": "在没有答案的上线场景中，oracle 难度能否直接使用？给出一个评估办法。",
+        "sectionId": "limitations",
+        "answer": "直接获取 oracle 难度需要已知正确性。可以在独立验证集上校准按验证分或模型置信度做的难度估计，再比较固定预算下的实际收益。",
+        "explanation": "保留估计误差作为单独观测。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "test-time-revision-relative",
+      "title": "顺序修订与大模型的相对准确率差",
+      "summary": "图 1 右上，推理与预训练词元比约为 1。额外推理的 PaLM 2-S* 与更大模型按总 FLOPs 配平。",
+      "xLabel": "题目难度",
+      "yLabel": "相对准确率变化",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "会议版图 1，右上",
+      "data": [
+        {
+          "label": "易",
+          "value": 16.7
+        },
+        {
+          "label": "中",
+          "value": 3.5
+        },
+        {
+          "label": "难",
+          "value": -11.8
+        }
+      ]
+    },
+    {
+      "id": "test-time-search-relative",
+      "title": "过程验证器搜索与大模型的相对准确率差",
+      "summary": "图 1 右下，推理与预训练词元比约为 1。正值表示小模型上的搜索配置优于更大模型。",
+      "xLabel": "题目难度",
+      "yLabel": "相对准确率变化",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "会议版图 1，右下",
+      "data": [
+        {
+          "label": "易",
+          "value": 2.2
+        },
+        {
+          "label": "中",
+          "value": -35.6
+        },
+        {
+          "label": "难",
+          "value": -35.3
+        }
+      ]
+    }
+  ]
+}

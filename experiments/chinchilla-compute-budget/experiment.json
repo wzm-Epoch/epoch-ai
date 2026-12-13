@@ -1,0 +1,29 @@
+{
+  "id": "chinchilla-compute-budget",
+  "paperId": "issue-16",
+  "type": "teaching",
+  "title": "在固定训练算力下分配参数与词元",
+  "stack": "Python 标准库",
+  "goal": "对比相同 FLOPs 下不同的模型大小与训练词元数，并用数值搜索验证损失最小点。",
+  "source": "论文第 3.3 节和附录 D.2 的算力近似式、损失模型和公开拟合系数。",
+  "datasetTerms": "使用显式公式生成候选和估算值，运行时无需训练数据或网络。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "三个预算：6e20、2.4e21、9.6e21 FLOPs。使用论文附录 D.2 的损失拟合和 6ND 近似，每个预算用 1,401 个对数网格点核对解析解。",
+  "metrics": "参数数、训练词元数、拟合损失，并核对预算约束、边际平衡和网格最优点。",
+  "expected": "在同预算下损失随参数规模先降后升。预算增加时，拟合最优的参数数和训练词元数同时增加。",
+  "install": [
+    "python -m pip install -r experiments/chinchilla-compute-budget/requirements.txt"
+  ],
+  "command": "python experiments/chinchilla-compute-budget/run.py",
+  "sourceFile": "experiments/chinchilla-compute-budget/run.py",
+  "requirementsFile": "experiments/chinchilla-compute-budget/requirements.txt",
+  "run": {
+    "at": "2026-12-11T20:09:56.9463284+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/chinchilla-compute-budget/run.py",
+    "config": "三个预算：6e20、2.4e21、9.6e21 FLOPs。使用论文附录 D.2 的损失拟合和 6ND 近似，每个预算用 1,401 个对数网格点核对解析解。",
+    "seconds": 0.268068,
+    "output": "Python 3.13.9｜标准库｜用论文公式估算损失\n固定预算 6.0e+20 FLOPs\n参数（十亿）｜训练词元（十亿）｜估算损失\n0.250｜400.000｜2.4888\n0.500｜200.000｜2.4194\n1.000｜100.000｜2.3856\n2.000｜50.000｜2.3844\n4.000｜25.000｜2.4145\n1.448｜69.042｜2.3810\n预算（FLOPs）｜解析最优参数（十亿）｜最优训练词元（十亿）｜估算损失\n6.0e+20｜1.448｜69.042｜2.3810\n2.4e+21｜2.709｜147.664｜2.2485\n9.6e+21｜5.066｜315.818｜2.1414\n三个预算均通过预算约束、边际平衡和 1,401 点网格对照。"
+  }
+}

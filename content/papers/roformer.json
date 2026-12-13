@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "roformer-quiz",
+    "paperId": "issue-17",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "quarter-turn",
+        "type": "single",
+        "prompt": "取 q=(1,0)、k=(0,1)，每前进一步逆时针转 90°。当 m=0、n=1 时，旋转后的点积是多少？",
+        "sectionId": "motivation",
+        "options": [
+          {
+            "id": "a",
+            "label": "−1"
+          },
+          {
+            "id": "b",
+            "label": "0"
+          },
+          {
+            "id": "c",
+            "label": "+1"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "查询保持 (1,0)，键从 (0,1) 转到 (−1,0)，因此点积为 −1。"
+      },
+      {
+        "id": "invariants",
+        "type": "multiple",
+        "prompt": "对于本期的 RoPE 点积推导，哪些说法成立？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "固定 q、k 并共同平移两位置，点积保持不变。"
+          },
+          {
+            "id": "b",
+            "label": "旋转保持每个向量的欧氏范数。"
+          },
+          {
+            "id": "c",
+            "label": "位置相同的两个向量经过相同旋转后，点积保持不变。"
+          },
+          {
+            "id": "d",
+            "label": "只移动查询位置，点积总是保持不变。"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "共同平移和相同旋转都保留角度差。只移动查询位置会改变相对角度。"
+      },
+      {
+        "id": "slow-pair",
+        "type": "single",
+        "prompt": "四维示例中，若 n−m=10，慢通道所用的相对角度是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.01 弧度"
+          },
+          {
+            "id": "b",
+            "label": "0.1 弧度"
+          },
+          {
+            "id": "c",
+            "label": "10 弧度"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "慢通道的频率为每位置 0.01 弧度，相对角度为 10×0.01=0.1 弧度。"
+      },
+      {
+        "id": "cutoff",
+        "type": "single",
+        "prompt": "按表 5，RoFormer 的截断长度由 512 调到 1024 后，测试准确率提高多少？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.19 个百分点"
+          },
+          {
+            "id": "b",
+            "label": "1.50 个百分点"
+          },
+          {
+            "id": "c",
+            "label": "1.69 个百分点"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "两组 RoFormer 的测试准确率分别是 68.29% 和 69.79%。1.69 个百分点是与 WoBERT-512 比较的差值。"
+      },
+      {
+        "id": "why-shift",
+        "type": "open",
+        "prompt": "为什么分别按绝对位置旋转之后，点积中的位置依赖可以写成相对位置？",
+        "sectionId": "method",
+        "answer": "查询转置将它的旋转矩阵取逆，旋转与键的旋转相乘时角度相加，得到 −mθ+nθ。固定输入向量后，只剩 n−m 决定相位。",
+        "explanation": "说明转置的作用和相对位置的符号。"
+      },
+      {
+        "id": "long-context",
+        "type": "open",
+        "prompt": "为什么可以计算更大位置索引的旋转角度，却还需要评测更长输入下的模型表现？",
+        "sectionId": "limitations",
+        "answer": "公式对更大位置也能输出相位。模型的泛化还受训练范围、训练数据、任务和相位分布影响，需用目标长度上的数据测量质量。",
+        "explanation": "分别说明位置编码可求值和模型能否有效使用远距离信息。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "roformer-translation",
+      "title": "WMT 2014 英德翻译测试 BLEU",
+      "summary": "取自表 1 的同设置对照。",
+      "xLabel": "模型",
+      "yLabel": "BLEU",
+      "unit": "分",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.1.3 节，表 1",
+      "data": [
+        {
+          "label": "Transformer-base",
+          "value": 27.3
+        },
+        {
+          "label": "RoFormer",
+          "value": 27.5
+        }
+      ]
+    },
+    {
+      "id": "roformer-case-matching",
+      "title": "中文案件匹配测试准确率",
+      "summary": "取自表 5 的测试列，模型名后的数字为最大截断长度。",
+      "xLabel": "模型与截断长度",
+      "yLabel": "测试准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.5.4 节，表 5",
+      "data": [
+        {
+          "label": "BERT-512",
+          "value": 67.77
+        },
+        {
+          "label": "WoBERT-512",
+          "value": 68.1
+        },
+        {
+          "label": "RoFormer-512",
+          "value": 68.29
+        },
+        {
+          "label": "RoFormer-1024",
+          "value": 69.79
+        }
+      ]
+    }
+  ]
+}

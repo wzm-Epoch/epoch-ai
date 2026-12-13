@@ -1,0 +1,179 @@
+{
+  "quiz": {
+    "id": "dpr-quiz",
+    "paperId": "issue-23",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "dot",
+        "type": "single",
+        "prompt": "问题 (1, 0.4, 0.1) 与公告 S02 (0.9, 0.25, 0.1) 的点积是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.90"
+          },
+          {
+            "id": "b",
+            "label": "1.01"
+          },
+          {
+            "id": "c",
+            "label": "1.25"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "0.9+0.4×0.25+0.1×0.1=1.01。"
+      },
+      {
+        "id": "hard-negative",
+        "type": "single",
+        "prompt": "其他分数固定，提高一个负例的分数会怎样？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "正例归一化概率降低，损失增大"
+          },
+          {
+            "id": "b",
+            "label": "正例归一化概率提高，损失减小"
+          },
+          {
+            "id": "c",
+            "label": "分母保持不变"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "负例的指数项增大，分子的正例指数项固定。"
+      },
+      {
+        "id": "two-encoders",
+        "type": "multiple",
+        "prompt": "双编码器的设计支持哪些做法？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "离线缓存段落向量"
+          },
+          {
+            "id": "b",
+            "label": "在线为每个问题单独计算向量"
+          },
+          {
+            "id": "c",
+            "label": "用点积从候选段落中排序"
+          },
+          {
+            "id": "d",
+            "label": "把测试集的正确答案加入问题向量再检索"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "问题和段落可独立编码。检索时用查询表示与缓存的段落向量比较。"
+      },
+      {
+        "id": "top20-definition",
+        "type": "single",
+        "prompt": "Natural Questions 的一题在排名第 20 位首次找到含有答案的段落，计作什么？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "该题 Top-20 命中，未决定最终答案是否正确"
+          },
+          {
+            "id": "b",
+            "label": "该题 Top-20 未命中"
+          },
+          {
+            "id": "c",
+            "label": "该题最终答案一定正确"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "Top-20 接受第 20 位，阅读器仍需生成答案。"
+      },
+      {
+        "id": "beyond-nq",
+        "type": "open",
+        "prompt": "能否用 Natural Questions 的 78.4% 与 59.1% 推断 DPR 在所有数据上都强于 BM25？",
+        "sectionId": "results",
+        "answer": "不能。表 2 的 SQuAD 测试集上，单集 DPR 为 63.2%，BM25 为 68.8%。需同时核对训练数据、语料与命中标准。",
+        "explanation": "同一论文也包含方向反转的结果。"
+      },
+      {
+        "id": "false-negative",
+        "type": "open",
+        "prompt": "同批另一问题的正段落也能回答当前问题时，把它纳入当前负例有什么后果？",
+        "sectionId": "limitations",
+        "answer": "它会进入损失的负例分母，训练可能压低一个实际相关段落的分数。可在构造样本时隔离已知重叠正例。",
+        "explanation": "同批构造提高负例数量，也需要保证标签含义。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "dpr-nq-top20",
+      "title": "Natural Questions 测试集 Top-20 命中率",
+      "summary": "取表 2 的 Natural Questions 列。单数据集训练与多数据集训练是不同设置。",
+      "xLabel": "检索器",
+      "yLabel": "Top-20 命中率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5.1 节，表 2",
+      "data": [
+        {
+          "label": "BM25",
+          "value": 59.1
+        },
+        {
+          "label": "DPR 单集",
+          "value": 78.4
+        },
+        {
+          "label": "DPR 多集",
+          "value": 79.4
+        }
+      ]
+    },
+    {
+      "id": "dpr-negative-training",
+      "title": "同批负例配置下的 Top-20 命中率",
+      "summary": "取表 3 的 Natural Questions 开发集，3 个配置均包含 31 个同批 gold 负例。",
+      "xLabel": "每题额外 BM25 负例数",
+      "yLabel": "Top-20 命中率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5.2 节，表 3",
+      "data": [
+        {
+          "label": "0",
+          "value": 70.8
+        },
+        {
+          "label": "1",
+          "value": 77.3
+        },
+        {
+          "label": "2",
+          "value": 76.4
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "beir-ranking-metrics",
+  "paperId": "issue-24",
+  "type": "teaching",
+  "title": "在两种语料上计算 Recall 和 nDCG",
+  "stack": "Python 标准库",
+  "goal": "用两种固定排名与 0、1、2 级相关标注，观察模型排名随语料和截断变化。",
+  "source": "依据 BEIR 第 3、5 节的评测设置及 trec_eval 的线性增益，使用完全合成的公告与摘要。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "公告和学术摘要各 4 项，各有 2 份相关文档。比较关键词和向量的预设排序，截断 k=2 和 3。",
+  "metrics": "每场景、每种排名的 Recall@k 和 nDCG@k。",
+  "expected": "公告的向量排序在 k=3 时找齐，并超过关键词排序的 nDCG。摘要在两种排名下召回相同。",
+  "install": [
+    "python -m pip install -r experiments/beir-ranking-metrics/requirements.txt"
+  ],
+  "command": "python experiments/beir-ranking-metrics/run.py",
+  "sourceFile": "experiments/beir-ranking-metrics/run.py",
+  "requirementsFile": "experiments/beir-ranking-metrics/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:21.2120495+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/beir-ranking-metrics/run.py",
+    "config": "公告和学术摘要各 4 项，各有 2 份相关文档。比较关键词和向量的预设排序，截断 k=2 和 3。",
+    "seconds": 0.107368,
+    "output": "Python 3.13.9｜标准库｜相关性等级 0、1、2｜线性增益\n公告｜关键词｜S01、S02｜Recall@2=1.0000｜nDCG@2=0.8597\n公告｜向量｜S02、W02｜Recall@2=0.5000｜nDCG@2=0.7602\n公告｜关键词｜S01、S02、W02｜Recall@3=1.0000｜nDCG@3=0.8597\n公告｜向量｜S02、W02、S01｜Recall@3=1.0000｜nDCG@3=0.9502\n学术摘要｜关键词｜B01、B02｜Recall@2=1.0000｜nDCG@2=1.0000\n学术摘要｜向量｜B02、B01｜Recall@2=1.0000｜nDCG@2=0.8597\n学术摘要｜关键词｜B01、B02、B03｜Recall@3=1.0000｜nDCG@3=1.0000\n学术摘要｜向量｜B02、B01、B03｜Recall@3=1.0000｜nDCG@3=0.8597"
+  }
+}

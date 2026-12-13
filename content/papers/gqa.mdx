@@ -1,0 +1,139 @@
+---
+schemaVersion: 1
+paperId: "issue-18"
+slug: "gqa"
+issueNumber: 18
+title: "GQA 与分组查询注意力"
+englishTitle: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+authors: ["Joshua Ainslie", "James Lee-Thorp", "Michiel de Jong", "Yury Zemlyanskiy", "Federico Lebrón", "Sumit Sanghai"]
+year: 2023
+venue: "EMNLP 2023"
+sourceUrl: "https://arxiv.org/abs/2305.13245"
+doi: "10.18653/v1/2023.emnlp-main.298"
+summary: "在相同查询头数和上下文长度下，比较 MHA、GQA 和 MQA 的 KV 缓存，手算共享关系并核对论文的质量与用时。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 130
+studyMinutes: [15, 15, 40, 20, 25, 15]
+status: "published"
+publishedAt: "2026-12-11T20:46:50+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2305.13245", type: "paper" }
+  - { refId: "primary", name: "Ainslie 等 · EMNLP 2023 论文", url: "https://aclanthology.org/2023.emnlp-main.298.pdf", type: "paper" }
+  - { refId: "proceedings", name: "ACL Anthology · 论文索引", url: "https://aclanthology.org/2023.emnlp-main.298/", type: "publisher" }
+prerequisiteIds: ["issue-5", "issue-14"]
+experimentIds: ["gqa-kv-cache"]
+quizId: "gqa-quiz"
+---
+
+## 论文信息与原文
+
+Ainslie 等人在 EMNLP 2023 发表这项研究。先看图 2，数清每个查询头接到哪一组键和值，再读图 1 的权重转换，最后用表 1 对照同为 T5-XXL 的三种模型。下面的章节及表号以会议版为准。
+
+<Citation refId="primary" locator="第 2 节，图 1–2，第 3 节，表 1" />
+
+## 前置知识
+
+- 回看[第 05 期 · Transformer](/papers/transformer/#method)。每个查询头独立计算自己对各键的分数，对历史位置做 softmax，然后以这些权重汇总值。
+- 回看[第 14 期 · FlashAttention](/papers/flashattention/#method)。它通过分块和融合减少中间矩阵的显存读写。这里要计算的是增量解码时历史键和值的缓存载荷。
+- 区分模型宽度、头维、查询头数和 KV 头数。下文假定键和值的头维相等，每个 KV 头包含一组键和一组值。
+
+## 研究动机
+
+自回归解码逐个生成词元。如果每步重算历史词元的键和值，会重复执行它们的线性投影。实现通常把历史 K/V 存起来，下一步追加当前词元的 K/V，并从缓存读取已有内容。上下文变长时，每步需要访问的缓存也会变大。
+
+论文用共享 KV 头降低这部分载荷。MHA 给每个查询头单独分配一个 KV 头，MQA 让全部查询头共用一个 KV 头，GQA 则让同组查询头共享一对 K/V。查询头的数目在这个比较中保持固定。
+
+<Citation refId="primary" locator="第 1 节、第 2.2 节，图 2" />
+
+## 核心方法与公式
+
+### 4.1 查询头怎样选取缓存
+
+设 $H$ 是查询头数，$G$ 是 KV 头数。在等长连续分组中，$G$ 整除 $H$。使用从 0 开始的编号，查询头 $h$ 所访问的 KV 组为
+
+$$
+g(h)=\left\lfloor\frac{h}{H/G}\right\rfloor .
+$$
+
+例如 $H=8$、$G=2$ 时，查询头 0–3 读 KV 组 0，查询头 4–7 读 KV 组 1。$G=H$ 对应 MHA，$G=1$ 对应 MQA。组内查询向量仍各自参与打分，所以相同的 K/V 可以得到不同的权重和输出。
+
+<LessonDemo id="gqa-head-sharing" />
+
+**教学解释。** 假设同组的两个单维查询是 $1$ 和 $-1$，两个历史键是 $\frac{\ln 3}{2}$ 和 $-\frac{\ln 3}{2}$，历史值为 $10$ 和 $30$。第一个查询对两位置的 softmax 权重是 $(0.75,0.25)$，输出 $15$。第二个查询的权重是 $(0.25,0.75)$，输出 $25$。
+
+### 4.2 缓存字节数
+
+以序列数 $B$、解码器层数 $L$、每条序列的缓存长度 $T$、每个头的维度 $d_h$、每元素字节数 $s$ 来计算。假设各层规格相同、每条序列长度相同，$G$ 个 KV 头均紧凑保存：
+
+$$
+\text{KV 缓存字节数}=2BLTGd_hs.
+$$
+
+系数 2 来自 K 和 V。固定其余量时，GQA 的缓存是 MHA 的 $G/H$，MQA 是 MHA 的 $1/H$。以单条序列、32 层、4096 词元、32 个查询头、头维 128 和 2 字节元素为例，MHA 的缓存载荷是 2048 MiB，GQA-8 是 512 MiB，MQA 是 64 MiB。这里的 $1\,\mathrm{MiB}=2^{20}$ 字节。
+
+<LessonDemo id="gqa-cache-size" />
+
+### 4.3 从多头检查点转换再继续预训练
+
+对既有 MHA 检查点，作者分别平均每组原始的 K 投影矩阵和 V 投影矩阵，初始化该组共享的 K/V 头。转换后沿原训练配方继续预训练，使模型适应共享结构。主实验的继续预训练步数为原步数的 5%。平均发生在转换投影权重时，增量推理直接使用这套投影写入新缓存。
+
+<Citation refId="primary" locator="第 2.1–2.2 节，图 1–2，第 3.1 节" />
+
+## 实验与结果
+
+### 5.1 同规模模型的推理时间
+
+**论文事实。** 表 1 中，MHA-XXL、GQA-8-XXL、MQA-XXL 的推理时间分别为 1.51、0.28、0.24 秒。计时使用 8 块 TPUv4，以每块芯片每样本时间报告。作者分别优化各模型的并行方式，并在每芯片最多 32 条的约束下选可容纳的最大批量。
+
+<PaperChart id="gqa-tpu-time" />
+
+### 5.2 同一张表的开发集分数
+
+**论文事实。** 同顺序的七项任务平均分为 47.2、47.1 和 46.6。平均分汇总摘要的 ROUGE-1、翻译的 BLEU 和问答的 F1。读某一任务时可回到原表，例如 PubMed 的三个 ROUGE-1 分数分别为 47.5、47.7 和 46.9。
+
+<PaperChart id="gqa-dev-average" />
+
+<Citation refId="primary" locator="第 3.1–3.2 节，表 1，图 3" />
+
+## 局限
+
+- **字节数是缓存载荷。** 实际部署还需计入模型权重、分页和填充、分片副本及内核临时空间。减少到四分之一的缓存载荷时，实际延迟仍需测量。
+- **查询头依然独立打分。** 在固定查询头数、头维和上下文时，每个查询头仍计算自己的分数和权重。共享的主要变化是减少独立的 K/V 投影与缓存，以及让兼容内核有机会复用缓存读取。
+- **实测有适用条件。** 原文评估的是编码器—解码器架构，在解码器自注意力和交叉注意力上应用方案。论文未比较从头训练同规模 GQA 与继续预训练的结果，也指出长文本摘要的质量难用单一分数概括。
+
+<Citation refId="primary" locator="第 2.2、3.1、4 节，Limitations" />
+
+## 学习路线联系
+
+- 连着[第 14 期 · FlashAttention](/papers/flashattention/#method)读。分别写出「节省历史 K/V 载荷」和「减少注意力中间矩阵的显存读写」对应的张量。
+- 回顾[第 17 期 · RoFormer](/papers/roformer/#method)。前一篇改变 Q、K 如何编码位置，本期改变查询头和 KV 头的配对。
+- 在[学习路线](/roadmap/)继续读 Switch Transformers。下一期将以词元为单位讨论专家路由，本期的共享组由查询头划分。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 阅读图 2 并回顾 Q、K、V | 数清三种注意力各有哪些头 |
+| 15–30 分钟 | 画出自回归缓存的写入与读取 | 标出每一步追加的张量 |
+| 30–70 分钟 | 手算共享映射与缓存公式 | 能解释组内输出为何可不同 |
+| 70–90 分钟 | 核对表 1、图 3 与计时设置 | 区分字节数和测得的推理时间 |
+| 90–115 分钟 | 运行 Python 实验 | 用紧凑与展开两种访问方式复核输出 |
+| 115–130 分钟 | 刷新记忆并做自测 | 说明 GQA 的两个端点及其适用边界 |
+
+## Python 实践
+
+**复现实验 · 教学计算。** [查看运行记录与下载源码](/experiments/gqa-kv-cache/)。脚本先计算 32、8、1 个 KV 头时的理论载荷，再用小型 16 位数组核对实际存下的字节数。最后让四个查询头使用固定历史，对比按组读取和显式逐头复制 K/V 的输出。
+
+~~~powershell
+python experiments/gqa-kv-cache/run.py
+~~~
+
+**Windows CPU 实测。** 小型布局中，4、2、1 个 KV 头分别占 2048、1024、512 字节。单维演示得到四个查询头输出 $15,25,150,250$。三种共享方式与三种历史长度共比较了 36 个查询头输出，两种访问方法的最大绝对差为 0。大尺寸缓存的数字来自公式，推理时间另见会议论文。
+
+## 自测题与答案
+
+先按查询头编号画出组的归属，再动手计算缓存。提交后核对单位、公式中的系数 2，以及论文的继续预训练口径。
+
+<SelfCheck />

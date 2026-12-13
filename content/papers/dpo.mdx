@@ -1,0 +1,168 @@
+---
+schemaVersion: 1
+paperId: "issue-11"
+slug: "dpo"
+issueNumber: 11
+title: "DPO 与直接偏好优化"
+englishTitle: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"
+authors: ["Rafael Rafailov", "Archit Sharma", "Eric Mitchell", "Christopher D. Manning", "Stefano Ermon", "Chelsea Finn"]
+year: 2023
+venue: "NeurIPS 2023"
+sourceUrl: "https://arxiv.org/html/2305.18290"
+summary: "沿用 InstructGPT 的公告回答，从参考策略和当前策略的四个对数概率手算一次 DPO 损失，再用三候选实验区分偏好概率与生成概率。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-07T23:01:34+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "Rafailov 等 · DPO 作者原文", url: "https://arxiv.org/html/2305.18290", type: "paper" }
+  - { refId: "proceedings", name: "NeurIPS 2023 · 正式会议论文入口", url: "https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract.html", type: "publisher" }
+  - { refId: "chinese", name: "Maxwell Mou · 简体中文全文译稿", url: "https://wiki.maxwellmou.com/papers/dpo/", type: "secondary" }
+prerequisiteIds: ["issue-10"]
+experimentIds: ["dpo-preference-pairs"]
+quizId: "dpo-quiz"
+---
+
+## 论文信息与原文
+
+Rafailov 等人在 NeurIPS 2023 提出直接偏好优化（Direct Preference Optimization，DPO）。从原论文图 1 开始，沿着同一份偏好数据分别追踪 RLHF 和 DPO 的参数更新。精读第 4 节时，留意参考策略如何进入损失。
+
+[阅读简体中文译文](https://wiki.maxwellmou.com/papers/dpo/) · [查看 NeurIPS 论文入口](https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract.html)
+
+<Citation refId="primary" locator="摘要、图 1、第 4 节" />
+
+## 前置知识
+
+- **偏好对。** 回看[第 10 期 · InstructGPT](/papers/instructgpt/#method)。每条记录包含共同的提示 $x$、被偏好的回答 $y_w$ 与另一份回答 $y_l$。Bradley–Terry 模型把两份回答的奖励差经 sigmoid 映射为偏好概率。
+- **序列对数概率。** 在相同提示和一致的回答边界约定下，$\log\pi(y\mid x)=\sum_t\log\pi(y_t\mid x,y_{<t})$。每个词元以真实回答的前缀为条件，求和只覆盖回答词元。
+- **固定参考策略。** 设 $\pi_{\mathrm{ref}}$ 是固定的策略，$\pi_\theta$ 是会更新的策略。下面的推导取 $\beta>0$，且在考虑的输出上参考概率为正、归一化常数有限。
+
+## 研究动机
+
+第 10 期先拟合独立的奖励模型，再从当前策略采样回答并做 PPO 更新。若从带 KL 正则的最优策略出发，可以反过来用策略的对数概率比表达奖励。已有的偏好对于是可以直接提供语言模型的训练信号。
+
+继续用上期公告「研讨会周四在三楼，具体时间待定」。A 写全三个要求，B 只写日期，C 捏造了上午 9 点。按忠实与完整排序为 $A>B>C$。以下先取 $A>B$ 这一对，在保持人工选择固定的情况下，依次改变当前策略与参考策略的概率。
+
+<Citation refId="primary" locator="图 1、第 3–4 节" />
+
+## 核心方法与公式
+
+### 4.1 从最优策略反解奖励
+
+固定提示 $x$，最大化 $\mathbb{E}_{y\sim\pi}[r(x,y)]-\beta D_{\mathrm{KL}}(\pi\Vert\pi_{\mathrm{ref}})$，得到
+
+$$
+\pi^*(y\mid x)=\frac{\pi_{\mathrm{ref}}(y\mid x)e^{r(x,y)/\beta}}{Z(x)}.
+$$
+
+两边取对数并移项，得到
+
+$$
+r(x,y)=\beta\log\frac{\pi^*(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)}+\beta\log Z(x).
+$$
+
+对同一个提示，$Z(x)$ 与选择哪份回答无关。将两份回答的奖励相减时，$\beta\log Z(x)$ 抵消。DPO 用参数化策略 $\pi_\theta$ 表示上式中的最优策略，直接拟合偏好数据。写出一对回答的分数 $z_\theta$ 和损失 $\ell$：
+
+$$
+\begin{aligned}
+z_\theta
+&=\beta\left[
+\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}
+-\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}
+\right],\\
+\ell&=-\log\sigma(z_\theta)
+=\log(1+e^{-z_\theta}).
+\end{aligned}
+$$
+
+$\sigma(z_\theta)$ 是在这对回答中胜者被选中的拟合概率。$\pi_\theta(y_w\mid x)$ 是策略实际生成胜者文本的概率。训练对各条偏好损失取平均，以梯度更新当前策略。参考策略的对数概率可以预先计算。
+
+<Citation refId="primary" locator="第 4 节，公式（4）–（7），附录 A.1–A.4" />
+
+### 4.2 手算公告的 A 胜 B
+
+教学参考分布沿用上期的 A、B、C 为 15%、50%、35%。令当前分布为 30%、50%、20%，取 $\beta=1$。当前的 A/B 比值为 $0.30/0.50=0.6$，参考值为 $0.15/0.50=0.3$。所以 $z_\theta=\log(0.6/0.3)=\log 2$。拟合的 A 胜 B 概率为 $2/3$，损失为 $\log(3/2)\approx 0.4055$。本例中，当前策略生成 A 的概率为 30%，比生成 B 的概率低。
+
+先将参考策略给 A 的概率调到 30%。两边的 A/B 比值相等时，偏好概率回到 50%，损失为 $\log 2$。再试着把参考值调到 40%，看损失为何继续上升。
+
+<LessonDemo id="dpo-pair-loss" />
+
+### 4.3 区分一次更新与训练后的策略
+
+$\partial\ell/\partial z_\theta=\sigma(z_\theta)-1$。单对数据上，若偏好分数偏低，梯度推高分数的力度更大。对未乘 $\beta$ 的对数比之差求导时，还会乘上 $\beta$。实际模型共享参数，多条偏好约束共同影响每份回答的生成概率。
+
+若同一对回答的合成偏好频率固定为 $p$，同时出现两种方向的标签，交叉熵在 $\sigma(z_\theta)=p$ 时最小。此时拟合所需的对数比改变量为 $\log(p/(1-p))/\beta$。在这个可精确拟合的两候选设定里，增大 $\beta$ 会缩小生成策略相对参考的改变量。
+
+<LessonDemo id="dpo-vote-fit" />
+
+<Citation refId="primary" locator="第 4 节，DPO 更新与实践流程，附录 A.4" />
+
+## 实验与结果
+
+### 5.1 新闻摘要上的分布变化
+
+作者把在 Reddit TL;DR 上训练的 DPO 和 PPO 策略拿到 CNN/DailyMail 测试。采样温度为 0 时，GPT-4（带简洁要求的提示）判断 DPO、PPO 输出胜过数据集参考摘要的比例分别为 36% 和 26%。温度为 0.25 时分别为 31% 与 23%。每个比例都对应模型输出与参考摘要的一次比较口径。读表时同时记下测试语料、温度、评判者和对照文本。
+
+<PaperChart id="dpo-news-summary" />
+
+<Citation refId="primary" locator="第 6.3 节，表 1" />
+
+### 5.2 同一对摘要如何被不同判据评价
+
+回到 Reddit TL;DR。表 2 的 DPO 列将温度为 0.25 的 DPO 与温度为 0 的 PPO 直接配对。GPT-4 用简单提示时给 DPO 的胜率为 47%，增加简洁要求后为 54%，人工评判为 58%。三个比例描述的是这组配对和各自的评判方式。若比较另一张表的数值，先确认基准是否仍为 PPO。
+
+<PaperChart id="dpo-judge-comparison" />
+
+<Citation refId="primary" locator="第 6.4 节，表 2，附录 C.2" />
+
+## 局限
+
+- **固定数据的覆盖面。** 训练用已有候选之间的偏好，效果依赖候选是否暴露了你想纠正的问题、偏好标签是否可靠。公告中几乎没出现时间编造时，已有偏好对可能无法充分覆盖这种错误。
+- **判据会改变比较。** 摘要的事实、覆盖、措辞和简洁性可能彼此牵制。记录数据集与评审规则，再判断结果适用于哪些任务。
+- **推导和优化有各自的条件。** KL 推导基于固定参考与 Bradley–Terry 偏好建模。有限数据和共享参数会影响可拟合程度。教学实验能精确匹配计数，因为三对的胜算经过一致设计。
+
+<Citation refId="primary" locator="第 5 节、第 6.4 节、第 7 节" />
+
+## 学习路线联系
+
+1. 回到[第 10 期 · InstructGPT](/papers/instructgpt/#method)，画出两篇论文中偏好对的去向，再标出哪个模型接收梯度。
+2. 用[第 02 期 · 反向传播](/papers/backpropagation/#method)的链式法则求 $\partial\ell/\partial z_\theta$，解释为什么错排时单对信号更强。
+3. 下一期 LoRA 研究哪些参数可以改变。到时保留今天的 DPO 损失，比较全参数更新与低秩更新。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 摘要和图 1 | 标出偏好数据和两种流程的参数更新对象 |
+| 15–35 分钟 | 回顾三份公告回答 | 写出三个偏好对及一份完整训练记录 |
+| 35–75 分钟 | 推导公式、尝试两个滑杆演示 | 手算 A 胜 B 的损失并解释归一化项抵消 |
+| 75–100 分钟 | 精读第 6 节表 1 和表 2 | 写出两张表各自的对照与评判者 |
+| 100–135 分钟 | 运行 Python 并核对闭式解 | 解释损失相同时生成概率为何不同 |
+| 135–150 分钟 | 自测与订正 | 准确区分偏好目标与参数更新方式 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/dpo-preference-pairs/)。在同一个提示下保留 A、B、C 三个候选。每对设置 100 个合成标签，A 胜 B、A 胜 C、B 胜 C 的次数依次为 75、90、75。每组从固定参考策略 15%、50%、35% 开始，直接更新相对 logits。
+
+~~~powershell
+python experiments/dpo-preference-pairs/run.py
+~~~
+
+**Windows CPU 实测。** 每组更新 2,000 步，学习率 0.5。初始平均损失约为 0.6931。闭式解使用三对胜算 $3:1$、$9:1$、$3:1$，对应分数可取 $(\log 3,0,-\log 3)$，并用第 4.1 节公式求最优策略。三个拟合分布与各自闭式解的最大概率差均小于 $10^{-6}$。
+
+| $\beta$ | A 概率 | B 概率 | C 概率 | 平均成对损失 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.5 | 71.47% | 26.47% | 2.06% | 0.4833 |
+| 1 | 42.19% | 46.88% | 10.94% | 0.4833 |
+| 2 | 27.01% | 51.98% | 21.01% | 0.4833 |
+
+三个策略都拟合到同一组成对偏好分数。较大的 $\beta$ 只需要较小的相对对数比变化，因而生成分布更靠近参考分布。这个实验用三候选离散策略检验公式，范围限于训练偏好对和三项概率。
+
+## 自测题与答案
+
+完成[第 11 期自测](/quiz/dpo/)，再核对答案。订正时把参考概率、当前概率和拟合偏好概率分别写出来。
+
+<SelfCheck />

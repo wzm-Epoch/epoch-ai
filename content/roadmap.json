@@ -50,5 +50,235 @@
       "foundation-5"
     ],
     "goal": "解释因果语言建模，手算下一词元标签，对照预训练与从头训练的分类结果。"
+  },
+  {
+    "id": "foundation-7",
+    "order": 7,
+    "paperId": "issue-7",
+    "prerequisiteIds": [
+      "foundation-5",
+      "foundation-6"
+    ],
+    "goal": "区分掩码词元与注意力掩码，构造 MLM 标签、手算损失，用配对实验判断右侧线索是否影响预测。"
+  },
+  {
+    "id": "foundation-8",
+    "order": 8,
+    "paperId": "issue-8",
+    "prerequisiteIds": [
+      "foundation-7"
+    ],
+    "goal": "计算动态掩码的累计位置覆盖率，区分训练批量与更新步数，用论文对照拆解输入打包和训练预算的影响。"
+  },
+  {
+    "id": "foundation-9",
+    "order": 9,
+    "paperId": "issue-9",
+    "prerequisiteIds": [
+      "foundation-6"
+    ],
+    "goal": "用同一任务比较零样本、单样本与少样本，区分提示适配与微调，检查上下文预算与评估口径。"
+  },
+  {
+    "id": "foundation-10",
+    "order": 10,
+    "paperId": "issue-10",
+    "prerequisiteIds": [
+      "foundation-9"
+    ],
+    "goal": "从同一批候选回答构造示范和偏好对，手算奖励模型损失，解释 PPO 与固定参考策略的关系。"
+  },
+  {
+    "id": "foundation-11",
+    "order": 11,
+    "paperId": "issue-11",
+    "prerequisiteIds": [
+      "foundation-10"
+    ],
+    "goal": "从同一组偏好对手算 DPO 损失，区分偏好概率与生成概率，再用三候选实验核对参考策略和 β 的作用。"
+  },
+  {
+    "id": "foundation-12",
+    "order": 12,
+    "paperId": "issue-12",
+    "prerequisiteIds": [
+      "foundation-5",
+      "foundation-11"
+    ],
+    "goal": "手算低秩分支和可训练参数，用秩 1 与秩 2 的目标更新对照拟合误差，再核对权重合并。"
+  },
+  {
+    "id": "foundation-13",
+    "order": 13,
+    "paperId": "issue-13",
+    "prerequisiteIds": [
+      "foundation-9"
+    ],
+    "goal": "对同一查询替换公告证据，手算两种文档边际化，并用 Hit@k 和答案完全匹配定位问答失败。"
+  },
+  {
+    "id": "foundation-14",
+    "order": 14,
+    "paperId": "issue-14",
+    "prerequisiteIds": [
+      "foundation-5"
+    ],
+    "goal": "用在线 softmax 合并两块注意力，核对因果输出，再区分算术量、临时分块大小和显存读写。"
+  },
+  {
+    "id": "foundation-15",
+    "order": 15,
+    "paperId": "issue-15",
+    "prerequisiteIds": [
+      "foundation-10",
+      "foundation-11"
+    ],
+    "goal": "给可验证数学题打分，手算 GRPO 组内优势，比较 R1-Zero、R1 多阶段训练和小模型蒸馏。"
+  },
+  {
+    "id": "foundation-16",
+    "order": 16,
+    "paperId": "issue-16",
+    "prerequisiteIds": [
+      "foundation-9"
+    ],
+    "goal": "固定训练算力，手算参数和词元的取舍，用网格核对拟合最优点，再辨明论文比较的适用范围。"
+  },
+  {
+    "id": "foundation-17",
+    "order": 17,
+    "paperId": "issue-17",
+    "prerequisiteIds": [
+      "foundation-5"
+    ],
+    "goal": "手算 Q、K 的二维旋转与点积，用共同平移检验相对位置不变量，再比较多维情况下不同旋转频率的作用。"
+  },
+  {
+    "id": "foundation-18",
+    "order": 18,
+    "paperId": "issue-18",
+    "prerequisiteIds": [
+      "foundation-5",
+      "foundation-14"
+    ],
+    "goal": "列出多个查询头的 KV 组归属，计算相同设置下 MHA、GQA、MQA 的缓存载荷，并区分缓存与推理计时。"
+  },
+  {
+    "id": "foundation-19",
+    "order": 19,
+    "paperId": "issue-19",
+    "prerequisiteIds": [
+      "foundation-5",
+      "foundation-16"
+    ],
+    "goal": "把一批词元分配给多个专家，手算 Top-1 路由和容量上限，区分总参数量、激活参数量与负载不均。"
+  },
+  {
+    "id": "foundation-20",
+    "order": 20,
+    "paperId": "issue-20",
+    "prerequisiteIds": [
+      "foundation-12"
+    ],
+    "goal": "用小矩阵计算 4 位权重的重建误差，追踪冻结基座、LoRA 因子和量化元数据各自占用的空间。"
+  },
+  {
+    "id": "foundation-21",
+    "order": 21,
+    "paperId": "issue-21",
+    "prerequisiteIds": [
+      "foundation-18",
+      "foundation-14"
+    ],
+    "goal": "用长短不一的请求模拟连续预分配与分块管理，分别计算实际占用和块内空余。"
+  },
+  {
+    "id": "foundation-22",
+    "order": 22,
+    "paperId": "issue-22",
+    "prerequisiteIds": [
+      "foundation-9",
+      "foundation-21"
+    ],
+    "goal": "用两个小词表分布手算接受概率与拒绝后的修正分布，用重复采样核对输出边际和接受率。"
+  },
+  {
+    "id": "foundation-23",
+    "order": 23,
+    "paperId": "issue-23",
+    "prerequisiteIds": [
+      "foundation-13"
+    ],
+    "goal": "沿用公告语料，比较关键词匹配和预设向量的排序，手算正负段落打分并检查同义改写的命中。"
+  },
+  {
+    "id": "foundation-24",
+    "order": 24,
+    "paperId": "issue-24",
+    "prerequisiteIds": [
+      "foundation-23"
+    ],
+    "goal": "在两种小语料上给相关性分级，手算 Recall@k 和 nDCG@k，观察不同指标怎样评价同一排名。"
+  },
+  {
+    "id": "foundation-25",
+    "order": 25,
+    "paperId": "issue-25",
+    "prerequisiteIds": [
+      "foundation-13",
+      "foundation-24"
+    ],
+    "goal": "固定查询、证据和总长度，把正确公告分别移到开头、中间和末尾，比较答案正确率与引用位置。"
+  },
+  {
+    "id": "foundation-26",
+    "order": 26,
+    "paperId": "issue-26",
+    "prerequisiteIds": [
+      "foundation-13",
+      "foundation-25"
+    ],
+    "goal": "在离线公告库里比较一次检索和分步只读查询，记录证据、工具调用次数与最终答案。"
+  },
+  {
+    "id": "foundation-27",
+    "order": 27,
+    "paperId": "issue-27",
+    "prerequisiteIds": [
+      "foundation-9",
+      "foundation-15"
+    ],
+    "goal": "在固定数学答案样本上比较单次正确率与多数投票正确率，检查错误答案集中时会怎样。"
+  },
+  {
+    "id": "foundation-28",
+    "order": 28,
+    "paperId": "issue-28",
+    "prerequisiteIds": [
+      "foundation-15",
+      "foundation-27"
+    ],
+    "goal": "沿用方程题，给答对却推错的解法标出第一个错误步骤，比较过程评分和最终答案评分产生的排序。"
+  },
+  {
+    "id": "foundation-29",
+    "order": 29,
+    "paperId": "issue-29",
+    "prerequisiteIds": [
+      "foundation-27",
+      "foundation-28"
+    ],
+    "goal": "固定总生成词元预算，用同一批易题和难题比较均匀采样与按难度分配，记录准确率与成本。"
+  },
+  {
+    "id": "foundation-30",
+    "order": 30,
+    "paperId": "issue-30",
+    "prerequisiteIds": [
+      "foundation-1",
+      "foundation-24",
+      "foundation-29"
+    ],
+    "goal": "为公告问答和可验证数学题统一输入与记录方式，同时报告准确率、扰动下的稳定性与推理成本。"
   }
 ]

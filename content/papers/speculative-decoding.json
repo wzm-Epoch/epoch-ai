@@ -1,0 +1,175 @@
+{
+  "quiz": {
+    "id": "speculative-decoding-quiz",
+    "paperId": "issue-22",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "accept-b",
+        "type": "single",
+        "prompt": "p(B)=0.3、q(B)=0.5。已提议 B 后，保留 B 的条件概率是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.3"
+          },
+          {
+            "id": "b",
+            "label": "0.6"
+          },
+          {
+            "id": "c",
+            "label": "0.7"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "目标概率除以草稿概率等于 0.6，低于 1。"
+      },
+      {
+        "id": "residual",
+        "type": "single",
+        "prompt": "草稿被拒绝后，应从哪个分布抽词元？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "按正的 p−q 差额归一化"
+          },
+          {
+            "id": "b",
+            "label": "完全按草稿 q 重抽"
+          },
+          {
+            "id": "c",
+            "label": "完全按目标 p 重抽"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "补采样只填保留质量没有覆盖的目标质量。"
+      },
+      {
+        "id": "round-steps",
+        "type": "multiple",
+        "prompt": "算法 1 的一轮包含哪些规则？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "按顺序检查草稿"
+          },
+          {
+            "id": "b",
+            "label": "首次拒绝后对该位置补采样"
+          },
+          {
+            "id": "c",
+            "label": "丢弃首次拒绝之后的草稿后缀"
+          },
+          {
+            "id": "d",
+            "label": "拒绝后仍继续接受旧候选前缀上的后缀"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "补采样改变后续前缀，所以首次拒绝后的旧草稿会被放弃。"
+      },
+      {
+        "id": "cost-speed",
+        "type": "single",
+        "prompt": "表 1 中接受率 0.8、草稿长度为 5 的理论速度和算术操作量分别是基线的多少？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "1.63 倍和 3.69 倍"
+          },
+          {
+            "id": "b",
+            "label": "3.69 倍和 1.63 倍"
+          },
+          {
+            "id": "c",
+            "label": "3.69 倍和 3.69 倍"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "理想并行降低串行等待，同时允许额外算术操作。"
+      },
+      {
+        "id": "mass-a",
+        "type": "open",
+        "prompt": "在三词元例子里，为什么 A 的边际为 0.5？",
+        "sectionId": "method",
+        "answer": "草稿提议并保留 A 的质量为 0.2，所有 0.3 的拒绝质量都经修正分布补给 A，合计 0.5。",
+        "explanation": "合计时使用无条件概率质量。"
+      },
+      {
+        "id": "check-sample",
+        "type": "open",
+        "prompt": "欲检查两次 50,000 次独立运行的正确性，应比较哪些量？",
+        "sectionId": "python-practice",
+        "answer": "比较各词元的经验概率与目标概率，并检查经验接受率是否接近 70%。两次输出序列可以有差异。",
+        "explanation": "分布一致可用频率对比，经验偏差会受采样波动影响。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "speculative-ideal-speed",
+      "title": "固定接受率 0.8 时的理论速度",
+      "summary": "采用表 1 的理想条件，草稿开销视为零，速度相对于逐词元目标解码。",
+      "xLabel": "每轮草稿词元数",
+      "yLabel": "理论速度",
+      "unit": "倍",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.4 节，表 1",
+      "data": [
+        {
+          "label": "2",
+          "value": 2.44
+        },
+        {
+          "label": "5",
+          "value": 3.69
+        }
+      ]
+    },
+    {
+      "id": "speculative-t5-speed",
+      "title": "温度为 1 时的英德翻译实测加速",
+      "summary": "T5-XXL 11B，单个 TPU v4，批量大小为 1。三个草稿配置的长度由表 2 分别设定。",
+      "xLabel": "草稿模型",
+      "yLabel": "实测加速",
+      "unit": "倍",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 4.1 节，表 2",
+      "data": [
+        {
+          "label": "Small F",
+          "value": 2.6
+        },
+        {
+          "label": "Base",
+          "value": 2.4
+        },
+        {
+          "label": "Large",
+          "value": 1.4
+        }
+      ]
+    }
+  ]
+}

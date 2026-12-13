@@ -1,0 +1,29 @@
+{
+  "id": "react-notice-tool-loop",
+  "paperId": "issue-26",
+  "type": "teaching",
+  "title": "在离线公告库中查询现行版本",
+  "stack": "Python 标准库",
+  "goal": "用只读工具比较一次搜索与根据观察追踪修订的回答，对每步保存证据。",
+  "source": "依据 ReAct 第 2–3 节，将 Wikipedia 工具替换为仅访问内存合成公告的 Search 和 Lookup。",
+  "datasetTerms": "脚本自带合成示例与评价标签。运行使用本地 Python 标准库。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "5 条公告，研讨会、工作坊、答疑会 3 个问题；一次搜索，以及工具预算为 1 或 2 的分步查询。",
+  "metrics": "每条查询轨迹，答案与引用，正确数，弃答数，工具调用总数。",
+  "expected": "预算为 2 时追踪两条修订，三题全对，总工具调用 5 次。",
+  "install": [
+    "python -m pip install -r experiments/react-notice-tool-loop/requirements.txt"
+  ],
+  "command": "python experiments/react-notice-tool-loop/run.py",
+  "sourceFile": "experiments/react-notice-tool-loop/run.py",
+  "requirementsFile": "experiments/react-notice-tool-loop/requirements.txt",
+  "run": {
+    "at": "2026-12-12T11:43:21.4646347+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/react-notice-tool-loop/run.py",
+    "config": "5 条公告，研讨会、工作坊、答疑会 3 个问题；一次搜索，以及工具预算为 1 或 2 的分步查询。",
+    "seconds": 0.1767551,
+    "output": "Python 3.13.9｜标准库｜离线公告库\n一次检索｜Search(研讨会)→S01｜二楼｜引用 S01｜1 次工具调用\n一次检索｜Search(工作坊)→W01｜东区 201｜引用 W01｜1 次工具调用\n一次检索｜Search(答疑会)→P01｜线上｜引用 P01｜1 次工具调用\n合计｜正确 1/3｜弃答 0｜工具调用 3\n分步查询，预算 1｜Search(研讨会)→S01｜证据不足｜引用 无｜1 次工具调用\n分步查询，预算 1｜Search(工作坊)→W01｜证据不足｜引用 无｜1 次工具调用\n分步查询，预算 1｜Search(答疑会)→P01｜线上｜引用 P01｜1 次工具调用\n合计｜正确 1/3｜弃答 2｜工具调用 3\n分步查询，预算 2｜Search(研讨会)→S01，Lookup(S02)→S02｜三楼｜引用 S02｜2 次工具调用\n分步查询，预算 2｜Search(工作坊)→W01，Lookup(W02)→W02｜西区 105｜引用 W02｜2 次工具调用\n分步查询，预算 2｜Search(答疑会)→P01｜线上｜引用 P01｜1 次工具调用\n合计｜正确 3/3｜弃答 0｜工具调用 5"
+  }
+}

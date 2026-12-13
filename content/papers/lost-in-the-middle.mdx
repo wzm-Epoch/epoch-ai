@@ -1,0 +1,116 @@
+---
+schemaVersion: 1
+paperId: "issue-25"
+slug: "lost-in-the-middle"
+issueNumber: 25
+title: "Lost in the Middle · 长上下文中的证据位置"
+englishTitle: "Lost in the Middle: How Language Models Use Long Contexts"
+authors: ["Nelson F. Liu","Kevin Lin","John Hewitt","Ashwin Paranjape","Michele Bevilacqua","Fabio Petroni","Percy Liang"]
+year: 2024
+venue: "TACL 2024"
+sourceUrl: "https://arxiv.org/abs/2307.03172"
+doi: "10.1162/tacl_a_00638"
+summary: "固定问题、证据和总材料，只移动证据的位置，分别检查候选是否含有证据、阅读器是否答对、引用是否正确。"
+topicIds: ["natural-language-processing","machine-learning"]
+difficulty: 3
+minutes: 100
+studyMinutes: [10,15,25,15,20,15]
+status: "published"
+publishedAt: "2026-12-12T11:48:02+08:00"
+contentVersion: 1
+references:
+  - { refId: "preprint", name: "arXiv · 摘要与版本记录", url: "https://arxiv.org/abs/2307.03172", type: "paper" }
+  - { refId: "primary", name: "Liu 等 · TACL 2024 论文", url: "https://aclanthology.org/2024.tacl-1.9.pdf", type: "paper" }
+prerequisiteIds: ["issue-13","issue-24"]
+experimentIds: ["lost-in-middle-notices"]
+quizId: "lost-in-the-middle-quiz"
+---
+
+## 论文信息与原文
+
+Liu 等在 TACL 发表这篇论文。先读第 2 节的多文档问答和第 3 节的键值查找，再读第 5 节，比较检索覆盖与阅读准确率随候选数量变化的速度。
+
+<Citation refId="primary" locator="第 2–3 节，第 5 节" />
+
+## 前置知识
+
+- 回看[第 13 期 · RAG](/papers/rag/#results)的证据干预，分别记录输入含正确证据、输出答案正确和引用正确。
+- 复习[第 24 期 · BEIR](/papers/beir/#method)的截断。相关证据能否进入候选是检索问题，候选中哪一段对读者最显眼是另一项受控变量。
+- 留意长度的单位。本文用实际输入的文档数设置条件，教学脚本附带字符数，真实模型应使用对应 tokenizer 统计词元。
+
+## 研究动机
+
+能容纳长输入只说明模型允许接收这些内容。使用检索问答时，答案证据可能在任意位置。若只比较短输入和长输入，长度、无关材料和证据位置往往一起变化，很难确认哪项导致失误。作者设计了控制文档位置和文档总数的评测，直接测量位置敏感性。
+
+<Citation refId="primary" locator="第 1 节，第 2.1 节" />
+
+## 核心方法与公式
+
+### 保持同一份证据，重排文档
+
+从 Natural Questions 构造包含一份含答案文档的材料，把它放到不同位置，其余为检索得到的干扰文档。在同一长度设置下，复用原问题和候选集合，改变相关文档的顺序。在不同长度设置下再改变文档总数。先用 closed-book 只给问题，再用 oracle 只给含答案文档，可以读出两个参照点。
+
+设 $A(i)$ 为把证据置于第 $i$ 段时的答对比例。在教学复核中，用 $\max_i A(i)-\min_i A(i)$ 概括位置差，并保留每个位置各自的分数。若将不同位置先求平均，最难的中间位置可能被隐藏。
+
+**教学解释。** 五段公告中始终含 S02。固定问题「研讨会在哪里举行」，把 S02 移到第 1、3、5 段。首尾读取规则在第 3 段会弃答。全文读取三次都能找到「三楼」。可同时核对答案和证据段号。
+
+<LessonDemo id="lost-evidence-position" />
+<LessonDemo id="lost-reading-window" />
+
+### 键值检索对照
+
+论文另外把查询改为给定一个键、从一串键值对中返回它的值。只移动目标键值对也会改变一些模型的表现。这个设置减少了自然文档内容的复杂性，便于观察读取位置带来的影响。
+
+<Citation refId="primary" locator="第 2.1–2.3 节，表 1，图 5，第 3 节" />
+
+## 实验与结果
+
+表 1 给出闭卷、只读含答案文档两个基线。GPT-3.5-Turbo 的正确率分别为 56.1% 和 88.3%。图 5 显示，加入 20 或 30 篇候选后，一些证据位置的表现会低于该模型的闭卷基线。结果取决于位置与文档数。
+
+<PaperChart id="lost-context-baselines" />
+
+第 5 节的开放域问答中，检索召回随候选数增加仍有提升，但文档超过 20 篇后，GPT-3.5-Turbo 和 Claude-1.3 的阅读正确率仅小幅改善。图 11 配套正文给出约 1.5 和 1 个百分点。
+
+<PaperChart id="lost-more-documents" />
+
+<Citation refId="primary" locator="第 2.3 节图 5，第 5 节图 11 及正文" />
+
+## 局限
+
+- 特定模型和提示格式的结果无法代表所有新模型。对自己的使用场景，要重做同文档顺序对照。
+- 字符数相同也可能带来 tokenizer 边界上的小变化。追求严格的词元长度控制时，先检查实际序列。
+- 首尾规则故意制造可观察的位置限制，既没有训练，也没有使用真实语言模型。结果用来练习实验控制。
+
+<Citation refId="primary" locator="第 2–5 节" />
+
+## 学习路线联系
+
+- 回到[第 24 期 · BEIR](/papers/beir/#method)，保留检索排序和相关性标注，额外记录阅读器准确率与证据位置。
+- 下一期[第 26 期 · ReAct](/papers/react-reasoning/)会把一次给齐文档换成按需读取记录。保留每次检索与查询返回的证据，便于回溯结论。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–10 分钟 | 回看 RAG 的证据干预 | 保留候选命中、答案和引用三项 |
+| 10–25 分钟 | 阅读多文档问答设置 | 列出固定量与改变的变量 |
+| 25–50 分钟 | 对照图 5 的三种文档数 | 识别首部、中间和尾部条件 |
+| 50–65 分钟 | 对照表 1 和图 11 | 给出两种基线和候选数的关系 |
+| 65–85 分钟 | 运行证据位置脚本 | 验证三个例子长度一致 |
+| 85–100 分钟 | 完成自测 | 解释为何检索召回与阅读可不同步 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [运行记录与源码](/experiments/lost-in-middle-notices/)。对同一份证据测试三种位置，分别打印答案和引用段号。脚本用断言检查总字符数始终一致。
+
+~~~powershell
+python experiments/lost-in-middle-notices/run.py
+~~~
+
+**Windows CPU 实测。** 每组材料都是 5 段、60 字符。首尾读取答对 2/3，中间位置显示证据不足。全文读取答对 3/3，依次引用第 1、3、5 段。
+
+## 自测题与答案
+
+回答前先指出哪些条件被控制，观测量由检索和阅读中的哪一步产生。
+
+<SelfCheck />

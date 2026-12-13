@@ -1,0 +1,29 @@
+{
+  "id": "roformer-rotary-position",
+  "paperId": "issue-17",
+  "type": "teaching",
+  "title": "旋转位置编码的相对位置不变量",
+  "stack": "Python 标准库",
+  "goal": "手算二维旋转，验证保持相对位置时点积不变，并用不同头维检查浮点误差。",
+  "source": "论文第 3.2 节的二维与分块旋转，以及固定的合成 Q、K 向量。",
+  "datasetTerms": "脚本生成确定性向量，无需模型、训练数据或网络。",
+  "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+  "seed": null,
+  "config": "头维 2、4、8、64，五对原始位置分别整体平移 0、1、37、1024。使用论文频率和固定的正弦、余弦向量，对比逐位置旋转和复数相对位置公式。",
+  "metrics": "原始点积、旋转后点积、与相对位置公式的最大绝对差、旋转前后向量范数的最大绝对差。",
+  "expected": "固定 Q、K 内容时，共同平移保留旋转后的点积。反转二维例的位置差会改变点积符号。",
+  "install": [
+    "python -m pip install -r experiments/roformer-rotary-position/requirements.txt"
+  ],
+  "command": "python experiments/roformer-rotary-position/run.py",
+  "sourceFile": "experiments/roformer-rotary-position/run.py",
+  "requirementsFile": "experiments/roformer-rotary-position/requirements.txt",
+  "run": {
+    "at": "2026-12-11T20:26:17.6453146+08:00",
+    "environment": "Windows · Python 3.13.9 · CPU · 标准库",
+    "command": "python experiments/roformer-rotary-position/run.py",
+    "config": "头维 2、4、8、64，五对原始位置分别整体平移 0、1、37、1024。使用论文频率和固定的正弦、余弦向量，对比逐位置旋转和复数相对位置公式。",
+    "seconds": 0.2891422,
+    "output": "Python 3.13.9｜标准库｜RoPE 不变量检查\n二维教学：q=(1,0)，k=(0,1)，每步旋转 π/2；原始点积为 0\nm=0｜n=1｜n−m=1｜旋转后点积=-1.0000\nm=2｜n=3｜n−m=1｜旋转后点积=-1.0000\nm=1｜n=0｜n−m=-1｜旋转后点积=1.0000\n80 组｜两种点积计算的最大绝对差=8.926e-14｜最大范数误差=4.441e-16"
+  }
+}

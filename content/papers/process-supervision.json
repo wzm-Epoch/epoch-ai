@@ -1,0 +1,178 @@
+{
+  "quiz": {
+    "id": "process-supervision-quiz",
+    "paperId": "issue-28",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "first-error",
+        "type": "single",
+        "prompt": "把 2x+4=10 写成 2x=5，再写 x=3。第一个错误在何处？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "第一步"
+          },
+          {
+            "id": "b",
+            "label": "第二步"
+          },
+          {
+            "id": "c",
+            "label": "两步都正确"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "移去左侧的 4 后，右侧应为 6。"
+      },
+      {
+        "id": "two-scores",
+        "type": "multiple",
+        "prompt": "在教学示例中，哪些候选在二元结果评分下同为 1 分？",
+        "sectionId": "python-practice",
+        "options": [
+          {
+            "id": "a",
+            "label": "全程正确"
+          },
+          {
+            "id": "b",
+            "label": "错误抵消"
+          },
+          {
+            "id": "c",
+            "label": "末步出错"
+          },
+          {
+            "id": "d",
+            "label": "任何写出数字的解法"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "全程正确与错误抵消的终答均为 x=3。"
+      },
+      {
+        "id": "score-products",
+        "type": "single",
+        "prompt": "两个步骤的合格概率分别是 0.9 与 0.6。按乘积聚合，过程分是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.54"
+          },
+          {
+            "id": "b",
+            "label": "0.60"
+          },
+          {
+            "id": "c",
+            "label": "0.75"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "0.9 乘 0.6 得 0.54。"
+      },
+      {
+        "id": "budget-in-figure",
+        "type": "single",
+        "prompt": "图 3 的 78.2% 应附带哪组条件？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "MATH 的 500 道保留题，逐题从 1,860 个候选中由 PRM 选解"
+          },
+          {
+            "id": "b",
+            "label": "整个 MATH 数据集上的单次输出"
+          },
+          {
+            "id": "c",
+            "label": "所有领域的平均逐步准确率"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "78.2% 是这个候选预算下获选的最终答案正确率。"
+      },
+      {
+        "id": "set-equivalence",
+        "type": "open",
+        "prompt": "怎样用原题 2x+4=10 检验最后的 x=3？又怎样检验中间的 2x=5？",
+        "sectionId": "method",
+        "answer": "代回原题验证 2×3+4=10。中间方程的解为 5/2，与原题解 3 不同，所以变换不等价。",
+        "explanation": "终答代回正确无法证明每个中间推导都有效。"
+      },
+      {
+        "id": "score-length",
+        "type": "open",
+        "prompt": "两个正解都保持相同步骤概率 0.9，一条 2 步，另一条 5 步。比较乘积并指出评分的风险。",
+        "sectionId": "limitations",
+        "answer": "乘积分别为 0.81 与约 0.5905。乘积会偏向较短的轨迹，即使两条的每步得分相同，因此要把长度与正确性一起检查。",
+        "explanation": "这是给定概率的聚合性质，不能单凭乘积分判断较长解法无效。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "process-math-best-of",
+      "title": "MATH 保留题上的 Best-of-1860",
+      "summary": "500 道保留题，每题使用 1,860 个候选。ORM、PRM 与答案投票在同一评价口径下比较。",
+      "xLabel": "选解策略",
+      "yLabel": "解题率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 3.4 节，图 3",
+      "data": [
+        {
+          "label": "ORM",
+          "value": 72.4
+        },
+        {
+          "label": "PRM",
+          "value": 78.2
+        },
+        {
+          "label": "投票",
+          "value": 69.6
+        }
+      ]
+    },
+    {
+      "id": "process-ood-stem",
+      "title": "域外 STEM 考试的汇总准确率",
+      "summary": "表 1 的 Aggregate 行，涵盖 234 道 AP 微积分、化学、物理和 AMC 考试题。",
+      "xLabel": "选解策略",
+      "yLabel": "汇总准确率",
+      "unit": "%",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5 节，表 1",
+      "data": [
+        {
+          "label": "ORM",
+          "value": 63.8
+        },
+        {
+          "label": "PRM",
+          "value": 72.9
+        },
+        {
+          "label": "投票",
+          "value": 61.3
+        }
+      ]
+    }
+  ]
+}

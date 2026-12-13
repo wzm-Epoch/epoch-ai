@@ -1,0 +1,164 @@
+---
+schemaVersion: 1
+paperId: "issue-14"
+slug: "flashattention"
+issueNumber: 14
+title: "FlashAttention 与精确注意力的显存效率"
+englishTitle: "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+authors: ["Tri Dao", "Daniel Y. Fu", "Stefano Ermon", "Atri Rudra", "Christopher Ré"]
+year: 2022
+venue: "NeurIPS 2022"
+sourceUrl: "https://arxiv.org/html/2205.14135"
+summary: "手算一次分块在线 softmax，用同一组 Q、K、V 核对输出，再读懂显存读写量与算术量的区别。"
+topicIds: ["deep-learning", "optimization"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-11T19:17:32+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "Dao 等 · FlashAttention 作者原文", url: "https://arxiv.org/html/2205.14135", type: "paper" }
+  - { refId: "proceedings", name: "NeurIPS 2022 · 正式会议论文入口", url: "https://proceedings.neurips.cc/paper/2022/hash/67d57c32e20fd0a7a302cb81d36e40d5-Abstract-Conference.html", type: "publisher" }
+  - { refId: "chinese", name: "DOCSAID · 简体中文导读", url: "https://docsaid.org/zh-hans/blog/papers/transformers/flashattention", type: "secondary" }
+prerequisiteIds: ["issue-5"]
+experimentIds: ["flashattention-online-softmax"]
+quizId: "flashattention-quiz"
+---
+
+## 论文信息与原文
+
+Dao 等人在 NeurIPS 2022 发表 FlashAttention。先看图 1 左侧，从 GPU 高带宽显存 HBM 追踪一组选定的 Q、K、V 到片上 SRAM，再找出最后写回的输出。第 3 节和算法 1 给出精确注意力的分块计算，附录 B 说明怎样为反向传播重算局部概率。
+
+[阅读简体中文导读](https://docsaid.org/zh-hans/blog/papers/transformers/flashattention) · [查看 NeurIPS 论文入口](https://proceedings.neurips.cc/paper/2022/hash/67d57c32e20fd0a7a302cb81d36e40d5-Abstract-Conference.html)
+
+<Citation refId="primary" locator="摘要、图 1、第 3 节和附录 B" />
+
+## 前置知识
+
+- **缩放点积注意力。** 回看[第 05 期 · Transformer](/papers/transformer/#method)。单头自注意力的序列长度为 $N$，每个头的维度为 $d$。$QK^\mathsf{T}/\sqrt{d}$ 形成 $N\times N$ 分数，逐行 softmax，再对 $V$ 加权。
+- **稳定 softmax。** 对分数同时减去本行最大值，归一化后的结果相同。指数的输入非正，也避免了对很大的正数直接求指数。
+- **GPU 的存储层级。** HBM 容量较大，片上 SRAM 空间有限、读写更快。峰值存储量关心同时保存多少数据，读写量关心整个计算搬运了多少数据。
+
+## 研究动机
+
+上一期把检索到的段落带进上下文。若检索证据使序列变长，稠密自注意力就要为更多位置对计算分数。用三个分开的 GPU 操作实现时，完整分数矩阵 $S$ 和概率矩阵 $P$ 可能先后写入 HBM，后续操作再读回来。FlashAttention 将矩阵乘、softmax 和对 $V$ 加权等步骤融合，让临时分块留在片上，仍计算相同的稠密注意力函数。
+
+以一条查询看这个问题。若先读两个键，再读下两个键，第二块可能出现更大的分数。两块会产生不同的指数基准。要得到整行 softmax，需要把先前的累计量换算到同一基准。
+
+<Citation refId="primary" locator="第 1 节、图 1、算法 0 和算法 1" />
+
+## 核心方法与公式
+
+### 4.1 每行保留三个量
+
+对已处理且可见的键集合，令 $s_j$ 是当前查询与第 $j$ 个键的分数，$v_j$ 是对应值向量。保留最大分数 $m$、指数分母 $\ell$ 和未归一化的加权和 $u$：
+
+$$
+m=\max_j s_j,\qquad
+\ell=\sum_j e^{s_j-m},\qquad
+u=\sum_j e^{s_j-m}v_j.
+$$
+
+初始状态取 $m=-\infty,\ell=0,u=0$。新块 $B$ 有可见键时，先取 $m'=\max(m,\max_{j\in B}s_j)$。由于对旧分数有 $e^{s_j-m'}=e^{m-m'}e^{s_j-m}$，可以直接更新：
+
+$$
+\begin{aligned}
+\ell' &= e^{m-m'}\ell+\sum_{j\in B}e^{s_j-m'},\\
+u' &= e^{m-m'}u+\sum_{j\in B}e^{s_j-m'}v_j.
+\end{aligned}
+$$
+
+在读完全部可见块后，输出 $u/\ell$。若一块没有任何可见键，这一行可以跳过该块，避免尚无任何可见键时计算 $-\infty-(-\infty)$。本期的因果自注意力允许查询看见自身，保证每行最终有非零分母。
+
+<Citation refId="primary" locator="第 3.1 节，分块与算法 1" />
+
+### 4.2 手算最大分数变大的一步
+
+第一块分数为 $(0,\ln 2)$，对应的值为 10、20，以 $m=\ln 2$ 为基准可得 $\ell=1.5$、$u=25$。第二块分数为 $(\ln 4,\ln 2)$，对应的值为 30、40。新基准为 $\ln 4$，旧累计量都乘 $1/2$。新块的两个指数权重分别为 1 和 $1/2$，得到
+
+$$
+\ell' = 0.75 + 1 + 0.5 = 2.25,\qquad
+u' = 12.5 + 30 + 20 = 62.5.
+$$
+
+输出是 $62.5/2.25\approx27.7778$。整行使用未缩放权重 $1,2,4,2$，得到 $250/9$，结果一致。把下方第二块最大分数降低到第一块最大分数以下，观察旧累计量的换算因子变为 1。
+
+<LessonDemo id="flashattention-rescale" />
+
+### 4.3 分块怎样减少搬运
+
+标准的分离式前向会写出完整 $S$、读回 $S$ 做 softmax、写出完整 $P$、读回 $P$ 做加权。仅计这四次完整矩阵的传输，共 $4N^2$ 个元素次。融合分块省去了这两张完整中间矩阵的 HBM 写回与重读。输入、输出和每行统计量仍有自己的读写。反向传播用前向保存的输出与归一化统计量，在片上重算局部注意力概率。
+
+论文定理 2 的模型以 $M$ 表示 SRAM 容量可容纳的元素数，在 $d\le M\le Nd$ 的范围内，标准算法的 HBM 访问量为 $\Theta(Nd+N^2)$，FlashAttention 为 $\Theta(N^2d^2/M)$。稠密注意力主要算术量仍随 $N^2d$ 增长。改变块尺寸同时影响临时块大小、片上容量约束和各输入的重读次数。
+
+<LessonDemo id="flashattention-materialization" />
+
+<Citation refId="primary" locator="第 3.1–3.2 节，算法 1、定理 2、附录 B" />
+
+## 实验与结果
+
+### 5.1 论文的 HBM 读写量
+
+图 2 左记录 A100 上的 GPT-2 medium 注意力前向加反向。序列长 1024，头维 64，共 16 个头，批量大小为 64。标准实现读写 40.3 GB，FlashAttention 读写 4.4 GB；同表的算术量分别为 66.6 和 75.2 GFLOPs。读写量与 FLOPs 在这组结果里朝相反方向变化。
+
+<PaperChart id="flashattention-hbm" />
+
+<Citation refId="primary" locator="第 3.2 节，图 2 左" />
+
+### 5.2 对应的计时范围
+
+同一负载下，注意力前向加反向的用时从 41.7 ms 降到 7.3 ms。全模型训练属于另一种计时口径。例如表 1 比较同一初始化起步的 BERT-large 达到 72.0% 掩码语言建模准确率的端到端用时。8 张 A100 上，十次运行平均为 20.0 分钟与 17.4 分钟。读速度结果时，先确定比较的是注意力算子还是整个训练。
+
+<PaperChart id="flashattention-runtime" />
+
+<Citation refId="primary" locator="第 3.2 节图 2 左、第 4.1 节表 1" />
+
+## 局限
+
+- **浮点误差。** 在线递推与整行 softmax 在实数运算中等价。浮点加法顺序、精度和内核实现会带来微小的数值差异。
+- **速度依赖负载。** 序列长、头维、块尺寸和硬件共同影响收益。图 2 中增大块宽带来更少的 HBM 访问，直到计算或片上空间开始限制速度。
+- **稠密算术量仍随序列增长。** 若需要进一步减少要计算的位置对，论文另外给出块稀疏版本。此时稀疏规则改变了参与计算的注意力位置。
+
+<Citation refId="primary" locator="第 3.2–3.3 节、第 4 节" />
+
+## 学习路线联系
+
+1. 回到[第 05 期 · Transformer](/papers/transformer/#method)，选一个查询和三个键手算注意力。将打分与归一化换成本期的分块形式，再核对输出。
+2. 回到[第 13 期 · RAG](/papers/rag/#method)，区分文档边际化与词元间注意力。估算将额外证据接入生成器上下文后，序列长度怎样影响稠密分数矩阵。
+3. 下一期读 DeepSeek-R1。保留本期对计算效率的理解，接下来观察训练奖励和数据怎么影响推理行为。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 读摘要和图 1 | 标出片上与 HBM 的搬运方向 |
+| 15–35 分钟 | 回顾缩放点积注意力 | 写出 Q、K、V、S、P 的形状 |
+| 35–75 分钟 | 手算两个块并操作演示 | 解释最大值更新时旧统计量的系数 |
+| 75–100 分钟 | 读图 2 和定理 2 | 区分 FLOPs、读写量、时间 |
+| 100–135 分钟 | 运行 Python 并换块尺寸 | 核对稠密输出、因果约束和尾块 |
+| 135–150 分钟 | 自测并订正 | 说明精确性与计算效率各自的含义 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/flashattention-online-softmax/)。脚本以 float64 计算单头自注意力。它分别实现整行稳定 softmax 与分块在线累计。查询块最多 16 行，KV 块宽设为 7 或 32。测试包括非整块尾部、有无因果掩码，以及将 Q、K 各放大 30 倍的压力用例。
+
+~~~powershell
+python experiments/flashattention-online-softmax/run.py
+~~~
+
+**Windows CPU 实测。** 16 组的最大绝对误差均低于 $10^{-10}$，其中最大一组为 $6.66\times10^{-16}$。另外，对第 11 个位置及以后的 $V$ 加入扰动，前 10 个因果输出逐项相同。序列长 129 时，稠密分数矩阵有 16,641 个元素。以下是实测创建的最大分数数组大小：
+
+| 实现 | 分数数组的最大元素数 |
+| --- | ---: |
+| 稠密 | 16,641 |
+| 查询块 16、KV 块 7 | 112 |
+| 查询块 16、KV 块 32 | 512 |
+
+这里计数的是单个临时分数数组，适合验证分块的尺寸。GPU 的真实 HBM 读写、峰值显存和内核用时参见上面的论文实验。
+
+## 自测题与答案
+
+完成[第 14 期自测](/quiz/flashattention/)，再核对用到的最大值、累计统计量和各项计时指标。
+
+<SelfCheck />

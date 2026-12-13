@@ -1,0 +1,168 @@
+---
+schemaVersion: 1
+paperId: "issue-9"
+slug: "gpt-3"
+issueNumber: 9
+title: "GPT-3 与上下文中的少样本学习"
+englishTitle: "Language Models are Few-Shot Learners"
+authors: ["Tom B. Brown", "Benjamin Mann", "Nick Ryder", "Melanie Subbiah", "Jared Kaplan", "Prafulla Dhariwal", "Arvind Neelakantan", "Pranav Shyam", "Girish Sastry", "Amanda Askell", "Sandhini Agarwal", "Ariel Herbert-Voss", "Gretchen Krueger", "Tom Henighan", "Rewon Child", "Aditya Ramesh", "Daniel M. Ziegler", "Jeffrey Wu", "Clemens Winter", "Christopher Hesse", "Mark Chen", "Eric Sigler", "Mateusz Litwin", "Scott Gray", "Benjamin Chess", "Jack Clark", "Christopher Berner", "Sam McCandlish", "Alec Radford", "Ilya Sutskever", "Dario Amodei"]
+year: 2020
+venue: "NeurIPS 2020"
+sourceUrl: "https://papers.neurips.cc/paper_files/paper/2020/file/1457c0d6bfcb4967418bfb8ac142f64a-Paper.pdf"
+summary: "同一任务只改变提示里的示例，观察答案怎样变。读懂 GPT-3 的零样本、单样本和少样本评估，再用本机可运行的四分类任务体会示例数量与质量的作用。"
+topicIds: ["deep-learning", "natural-language-processing"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-04T23:51:29+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "NeurIPS 2020 · GPT-3 论文", url: "https://papers.neurips.cc/paper_files/paper/2020/file/1457c0d6bfcb4967418bfb8ac142f64a-Paper.pdf", type: "paper" }
+  - { refId: "arxiv", name: "arXiv · GPT-3 长版与附录", url: "https://arxiv.org/abs/2005.14165", type: "paper" }
+  - { refId: "chinese", name: "Marovi AI · 简体中文译文", url: "https://www.marovi.ai/Language_Models_are_Few-Shot_Learners/paper/zh", type: "secondary" }
+  - { refId: "instructgpt", name: "Ouyang 等 · InstructGPT", url: "https://arxiv.org/abs/2203.02155", type: "paper" }
+prerequisiteIds: ["issue-6"]
+experimentIds: ["gpt3-context-examples"]
+quizId: "gpt-3-quiz"
+---
+
+## 论文信息与原文
+
+**论文事实。** Brown 等人在 NeurIPS 2020 发表这项研究。论文比较从约 1.25 亿到 1,750 亿参数的八个规模，最大模型称为 GPT-3。作者研究的是在模型参数保持固定时，用任务说明和少量示例能完成哪些下游任务。
+
+先读第 2 节的三种提示设置，再到表 3.1 找到单样本得分回落的例子。想一想，提示中的示例除了给出答案，还告诉了模型什么？
+
+[阅读简体中文译文](https://www.marovi.ai/Language_Models_are_Few-Shot_Learners/paper/zh) · [查看长版与附录](https://arxiv.org/abs/2005.14165)。译文由第三方提供，表号按本站所链接的 NeurIPS 版本标注。
+
+<Citation refId="primary" locator="摘要、第 1 节、第 2.1 节" />
+
+## 前置知识
+
+- **自回归。** 回看[第 06 期 · GPT-1](/papers/gpt-1/#method)。因果模型根据左侧词元预测下一词元，输出继续作为后续预测的前缀。
+- **提示与示例。** 提示可以包含任务说明、已有的输入输出示例和当前查询。给出的完整输入输出对称为示例。查询的真实标签保留给评估。
+- **上下文窗口。** 模型接收的是词元序列。任务说明、分隔符、各条示例、查询及生成内容都占用窗口预算。
+- **对照。** 回看[第 08 期 · RoBERTa](/papers/roberta/#results)，先列出哪些条件改变，再决定能否把分数变化归给某一项。
+
+## 研究动机
+
+**论文事实。** 针对一个新任务微调通常需要收集标签并更新参数。研究者询问，能否在给定同一个预训练模型时，用一条说明或少量示例完成新任务，以及这种能力如何随模型规模变化。
+
+**教学例子。** 给定「将输入数字换成标签」和查询「输入 2」，仅靠说明无法判断任务采用什么规则。看到「输入 1 → 标签 3」「输入 3 → 标签 1」后，可以怀疑规则是在模 4 下加 2。示例也告诉读者输出应当只有一个标签。这两种信息分别对应任务规律和答案格式。
+
+<Citation refId="primary" locator="第 1 节、第 2 节" />
+
+## 核心方法与公式
+
+### 4.1 同一模型，三种提示
+
+| 设置 | 查询前提供的信息 | 下游评估时更新权重 |
+| --- | --- | --- |
+| 零样本 | 任务说明或足以表明任务的查询格式 | 否 |
+| 单样本 | 任务说明及一个完成的示例 | 否 |
+| 少样本 | 多个完成的示例，按任务可加说明 | 否 |
+| 有监督微调 | 在评估前使用标注训练数据计算梯度 | 是 |
+
+论文在一些任务上根据评估样本从训练集抽取示例。LAMBADA 等任务没有可用的监督训练集时，示例取自开发集，最终在测试集评分。对比提示设置时，要把示例与待评分查询分开，并记录示例选择、排列和输出格式。
+
+<Citation refId="primary" locator="第 2 节、第 2.4 节" />
+
+### 4.2 用因果语言模型给候选答案打分
+
+设 $c$ 包含指令、示例和查询，候选答案为 $y=(y_1,\ldots,y_T)$。一个常用的候选分数是各词元条件对数概率之和。
+
+$$
+\log p_\theta(y\mid c)=\sum_{t=1}^{T}\log p_\theta(y_t\mid c,y_{<t}).
+$$
+
+加入示例会改变 $c$，因此即使参数 $\theta$ 固定，答案概率也可能改变。对于多项选择，论文第 2.4 节用语言模型似然比较候选，并对部分任务采用每词元归一化或用通用提示校正答案先验。开放式补全另有解码和评分规则。
+
+例如单词元候选概率为 $0.4$，另一候选的两个词元条件概率分别为 $0.6$、$0.5$。前者的联合概率 $0.4$ 更高；按词元取平均对数概率时，后者的几何均值 $\sqrt{0.3}\approx0.548$ 更高。先明确评分规则，再比较不同长度的答案。
+
+<LessonDemo id="gpt3-example-prefix" />
+
+<Citation refId="primary" locator="第 2.4 节，生成与候选答案的评分方式" />
+
+### 4.3 示范数量受上下文限制
+
+**论文事实。** 论文报告的上下文窗口为 2,048 词元。少样本设置通常有 10 至 100 个示例，具体数量取决于任务与示例长度。GPT-3 以 GPT-2 架构为基础，在层间交替使用稠密和局部带状稀疏注意力。本文的教学计算沿用因果分解，只讨论提示预算。
+
+例如为说明、查询和生成预留 384 个词元，每条带分隔符的示例用 96 个词元。剩余 1,664 个词元可容纳 17 条完整示例，还剩 32 个。真实输入应使用对应分词器计算各段长度。
+
+<LessonDemo id="gpt3-context-budget" />
+
+<Citation refId="primary" locator="第 2 节的少样本设置、第 2.1 节" />
+
+## 实验与结果
+
+### 5.1 LAMBADA 的单样本成绩回落
+
+LAMBADA 要预测一段文字的最后一个词。论文表 3.1 中，GPT-3 的零样本、单样本和少样本准确率依次为 76.2%、72.5% 和 86.4%。该评估把带示例的提示设计成填空形式，以表达只需要一个词。论文认为一个示例可能不足以建立这种格式。各设置涉及提示构造，不能仅凭这三行估计示例数量本身的影响。
+
+<PaperChart id="gpt3-lambada" />
+
+<Citation refId="primary" locator="第 3.1 节，表 3.1" />
+
+### 5.2 TriviaQA 的闭卷问答
+
+TriviaQA 要回答事实问题。GPT-3 在表 3.2 中以闭卷方式评估，查询不附用于作答的外部检索文章。作者报告零样本 64.3%、单样本 68.0%、少样本 71.2%，并注明少样本结果来自 wiki 划分的测试服务器。例题能示范答题格式，跟检索器为当前问题提供证据是两种不同的信息来源。
+
+<PaperChart id="gpt3-triviaqa" />
+
+同表的 RAG 基线使用外部检索且经过微调。若要判断两种方法对事实问答的影响，至少记录文档是否可用、模型有没有微调以及评价用的划分。
+
+<Citation refId="primary" locator="第 3.2 节，表 3.2" />
+
+## 局限
+
+- **样例与格式。** 一个错误示例可能误导模型，较多示例也会挤压查询或生成空间。比较时可固定一批查询、提示模板和解码设置，再按预先选定的多组示例重复测试。
+- **跨任务差异。** 论文的 SuperGLUE 表 3.5 中，少样本 GPT-3 在 WiC 的准确率为 49.4%，低于表中的微调 BERT Large 的 69.6%。单个基准上的进展无法概括所有任务。
+- **数据重叠。** 第 4 节专门检查测试文本与预训练语料的重叠。此类排查会影响对评估结果和泛化的解释。
+
+<Citation refId="primary" locator="第 2.4 节、第 3.4 节表 3.5、第 4 节" />
+
+## 学习路线联系
+
+1. 在[第 06 期 · GPT-1](/papers/gpt-1/#method)画出从预训练到有监督微调的数据流。并排画出 GPT-3 论文中的提示评估，圈出参数在哪条路径上发生更新。
+2. 回到[第 07 期 · BERT](/papers/bert/#method)，比较 BERT 对已选位置的原词元预测和 GPT-3 从提示末尾继续生成的区别。
+3. 下一期读 InstructGPT。先给同一个问题写出三个回答，按清晰度、任务完成度和事实准确性排序。下期会追踪人工示范和偏好排序怎样成为训练信号。
+
+<Citation refId="instructgpt" locator="摘要与图 2，指令跟随训练流程" />
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 摘要、第 1 节 | 说出末尾查询和前置示例的角色 |
+| 15–35 分钟 | 回看 GPT-1，读三种提示设置 | 分别写零、单、少样本提示 |
+| 35–75 分钟 | 读第 2.4 节，操作两个演示 | 手算候选分数和上下文预算 |
+| 75–100 分钟 | 对照表 3.1、3.2 | 找到一项成绩回落，写明输入和评价设置 |
+| 100–135 分钟 | 运行本地实验 | 保持查询相同，查看示例变化和三组种子 |
+| 135–150 分钟 | 自测和准备下一期 | 为三个候选回答排序并写理由 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/gpt3-context-examples/)。每个独立任务随机选择一个隐含位移 $s$，干净标签为 $(x+s)\bmod 4$。每条例题有 25% 的概率被替换成其他三个标签之一，查询保留干净标签用于评分。用均匀先验的四类贝叶斯判别器推断位移。某条示例与候选位移一致时，似然是 0.75；不一致时是 $0.25/3$，二者之比为 9。若匹配 $m$ 条示例，归一化前权重与 $9^m$ 成正比。
+
+~~~powershell
+python experiments/gpt3-context-examples/run.py
+~~~
+
+同一个查询「输入 2」依次展示 0、1、3 条示例。零样本时四个标签并列；加入错误示例「0→1」时，标签 3 的概率最高；再加入「1→3」「3→1」后，标签 0 成为预测结果。此例的目标位移为 2。
+
+**Windows CPU 实测。** Python 3.13.9，三个随机种子各 4,096 个任务。下表按同一批 12,288 个任务汇总。
+
+| 示例数 | 正确率 | 平均交叉熵，单位为比特 |
+| ---: | ---: | ---: |
+| 0 | 25.42% | 2.0000 |
+| 1 | 75.38% | 1.1954 |
+| 4 | 91.72% | 0.3205 |
+| 8 | 98.46% | 0.0577 |
+
+批量对照对每个任务共用查询、平票顺序以及同一示例序列的前缀，只改变示例数量。交叉熵是正确标签概率的负对数，底数为 2。这是一个已知假设族的固定规则判别器，用来观察示例如何改变输入条件和预测，无需加载语言模型权重。
+
+## 自测题与答案
+
+先做[第 09 期自测](/quiz/gpt-3/)，再打开参考答案。把「权重是否更新」「哪些例题进入提示」「查询如何评分」分别写出来。
+
+<SelfCheck />

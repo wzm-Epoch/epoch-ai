@@ -1,0 +1,187 @@
+{
+  "quiz": {
+    "id": "beir-quiz",
+    "paperId": "issue-24",
+    "revision": 1,
+    "questions": [
+      {
+        "id": "recall-denominator",
+        "type": "single",
+        "prompt": "共有两份已标注的相关文档，前两名找到一份。Recall@2 是多少？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "0.5"
+          },
+          {
+            "id": "b",
+            "label": "1"
+          },
+          {
+            "id": "c",
+            "label": "2"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "分母是该查询全部已标相关文档，因此为 1÷2。"
+      },
+      {
+        "id": "swap-levels",
+        "type": "single",
+        "prompt": "同样两份相关文档，等级 1、2 互换为 2、1。哪项提高？",
+        "sectionId": "method",
+        "options": [
+          {
+            "id": "a",
+            "label": "Recall@2"
+          },
+          {
+            "id": "b",
+            "label": "nDCG@2"
+          },
+          {
+            "id": "c",
+            "label": "两项都提高"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "召回集合不变，高等级文档靠前令折扣增益变大。"
+      },
+      {
+        "id": "compare-fairly",
+        "type": "multiple",
+        "prompt": "报告跨数据集结果时，哪些信息能帮助读者判断模型差异？",
+        "sectionId": "limitations",
+        "options": [
+          {
+            "id": "a",
+            "label": "每个数据集的指标"
+          },
+          {
+            "id": "b",
+            "label": "截断值和相关性标注口径"
+          },
+          {
+            "id": "c",
+            "label": "目标语料是否参与训练"
+          },
+          {
+            "id": "d",
+            "label": "只保留最有利的测试行"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "应交代指标、语料差异与训练重叠，让比较可复核。"
+      },
+      {
+        "id": "rerank-hotpot",
+        "type": "single",
+        "prompt": "HotpotQA 上，BM25 加交叉编码器与 BM25 相比是什么结果？",
+        "sectionId": "results",
+        "options": [
+          {
+            "id": "a",
+            "label": "nDCG@10 从 0.603 到 0.707，Recall@100 都为 0.740"
+          },
+          {
+            "id": "b",
+            "label": "nDCG@10 相同，Recall@100 从 0.603 到 0.707"
+          },
+          {
+            "id": "c",
+            "label": "两项都保持 0.740"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "表 2 和表 9 分别衡量排名前十质量与前一百的覆盖。"
+      },
+      {
+        "id": "ideal-coverage",
+        "type": "open",
+        "prompt": "前两位实际等级为 1、0，全库等级为 2、1、0。写出 IDCG@2 和 Recall@2。",
+        "sectionId": "method",
+        "answer": "IDCG@2=2+1/log₂(3)，Recall@2=1/2。",
+        "explanation": "理想排序用全库标注，召回只数实际取到的相关文档。"
+      },
+      {
+        "id": "ndcg-change",
+        "type": "open",
+        "prompt": "为什么公告向量排名在 k=3 获得 0.9502，而同样找齐两份相关文档的关键词排名为 0.8597？",
+        "sectionId": "python-practice",
+        "answer": "向量把等级 2 放第 1，等级 1 放第 3。关键词反过来把等级 1 放第 1，等级 2 放第 2。用同一个理想 DCG 分母时，前者实际 DCG 更大。",
+        "explanation": "高等级文档靠前带来的增益超过另一篇滑至第 3 的损失。"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "beir-hotpot-ndcg",
+      "title": "HotpotQA 前十条的排序质量",
+      "summary": "同一 HotpotQA 语料，读取 BEIR 表 2 的 nDCG@10。CE 指交叉编码器重排。",
+      "xLabel": "检索配置",
+      "yLabel": "nDCG@10",
+      "unit": "分",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "第 5 节，表 2",
+      "data": [
+        {
+          "label": "BM25",
+          "value": 0.603
+        },
+        {
+          "label": "DPR",
+          "value": 0.391
+        },
+        {
+          "label": "ColBERT",
+          "value": 0.593
+        },
+        {
+          "label": "BM25+CE",
+          "value": 0.707
+        }
+      ]
+    },
+    {
+      "id": "beir-hotpot-recall",
+      "title": "HotpotQA 前一百条的召回",
+      "summary": "同一 HotpotQA 语料，读取附录表 9 的 Recall@100。",
+      "xLabel": "检索配置",
+      "yLabel": "Recall@100",
+      "unit": "分",
+      "kind": "paper",
+      "refId": "primary",
+      "locator": "附录 G，表 9",
+      "data": [
+        {
+          "label": "BM25",
+          "value": 0.74
+        },
+        {
+          "label": "DPR",
+          "value": 0.591
+        },
+        {
+          "label": "ColBERT",
+          "value": 0.748
+        },
+        {
+          "label": "BM25+CE",
+          "value": 0.74
+        }
+      ]
+    }
+  ]
+}

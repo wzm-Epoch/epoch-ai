@@ -1,0 +1,164 @@
+---
+schemaVersion: 1
+paperId: "issue-12"
+slug: "lora"
+issueNumber: 12
+title: "LoRA 与低秩适配"
+englishTitle: "LoRA: Low-Rank Adaptation of Large Language Models"
+authors: ["Edward J. Hu", "Yelong Shen", "Phillip Wallis", "Zeyuan Allen-Zhu", "Yuanzhi Li", "Shean Wang", "Lu Wang", "Weizhu Chen"]
+year: 2022
+venue: "ICLR 2022"
+sourceUrl: "https://arxiv.org/html/2106.09685"
+summary: "用小矩阵算出低秩更新，再比较全矩阵微调与 LoRA 的参数量、可达误差和部署前向。"
+topicIds: ["deep-learning", "natural-language-processing", "optimization"]
+difficulty: 4
+minutes: 150
+studyMinutes: [15, 20, 40, 25, 35, 15]
+status: "published"
+publishedAt: "2026-12-11T18:14:37+08:00"
+contentVersion: 1
+references:
+  - { refId: "primary", name: "Hu 等 · LoRA 作者原文", url: "https://arxiv.org/html/2106.09685", type: "paper" }
+  - { refId: "proceedings", name: "ICLR 2022 · OpenReview 会议论文", url: "https://openreview.net/forum?id=nZeVKeeFYf9", type: "publisher" }
+  - { refId: "chinese", name: "LoRA 简体中文全文译稿", url: "https://rickliang-jy.github.io/files/blogs/lora-paper-translation.html", type: "secondary" }
+prerequisiteIds: ["issue-11", "issue-5"]
+experimentIds: ["lora-rank-update"]
+quizId: "lora-quiz"
+---
+
+## 论文信息与原文
+
+Hu 等人在 2021 年发布预印本，论文在 ICLR 2022 发表。从图 1 开始读。找到冻结的 $W_0$，沿另一路标出输入先经过的矩阵、后经过的矩阵，以及两路输出在哪里相加。
+
+[阅读简体中文译文](https://rickliang-jy.github.io/files/blogs/lora-paper-translation.html) · [查看 ICLR 论文入口](https://openreview.net/forum?id=nZeVKeeFYf9) · [查看作者实现](https://github.com/microsoft/LoRA)
+
+<Citation refId="primary" locator="摘要、图 1、第 4.1 节" />
+
+## 前置知识
+
+- **线性层。** 将输入写成列向量 $x\in\mathbb{R}^{d_{\mathrm{in}}}$，权重 $W_0$ 有 $d_{\mathrm{out}}$ 行、$d_{\mathrm{in}}$ 列。忽略偏置时，输出为 $W_0x$。
+- **秩。** 矩阵的秩是其列空间的维数。秩 1 更新输出的变化只沿一个方向，系数随输入改变。
+- **投影与偏好损失。** 回看[第 05 期 · Transformer](/papers/transformer/#method)中的 Q、K、V 投影，以及[第 11 期 · DPO](/papers/dpo/#method)如何从两个策略的回答概率计算损失。下面用投影权重定位可训练参数，用 DPO 举例说明训练信号。
+
+## 研究动机
+
+同一个预训练模型可能要适配多个任务。逐任务保存一份全量微调权重，需要为每个任务存储一整套参数。使用 LoRA 时，任务共享基础权重，各自保存为选定层训练的小矩阵。训练时，这些小矩阵共同决定基础层的权重改变量。
+
+沿用上期的公告任务。偏好标签仍然选择完整且忠实的回答 A。DPO 提供一条根据回答对计算的损失。若用 LoRA 训练当前策略，损失的梯度只更新选定层的 LoRA 参数。计算参考对数概率时，可用固定的参考策略，例如训练开始时的同一基础模型及其固定配置。
+
+<Citation refId="primary" locator="第 2 节、第 4.1 节和第 4.2 节" />
+
+## 核心方法与公式
+
+### 4.1 把更新写成两个小矩阵的乘积
+
+对一个无偏置线性层，选定适配秩 $r$，学习两个因子：
+
+$$
+A\in\mathbb{R}^{r\times d_{\mathrm{in}}},\qquad
+B\in\mathbb{R}^{d_{\mathrm{out}}\times r},\qquad
+W_{\mathrm{eff}}=W_0+\frac{\alpha}{r}BA.
+$$
+
+前向计算可写成 $h=W_0x+(\alpha/r)B(Ax)$。$A$ 将输入映射到 $r$ 维，$B$ 再将这 $r$ 个坐标映射到输出空间。更新矩阵的列都落在 $B$ 的列空间，因而 $\operatorname{rank}(BA)\le r$。例如 $W_0=I_2$、$A=[1,-1]$、$B=[2,1]^\mathsf{T}$，在缩放为 1 时，
+
+$$
+BA=\begin{bmatrix}2&-2\\1&-1\end{bmatrix},\qquad
+W_{\mathrm{eff}}=\begin{bmatrix}3&-2\\1&0\end{bmatrix}.
+$$
+
+取 $x=[2,1]^\mathsf{T}$，得到 $Ax=1$，低秩分支为 $[2,1]^\mathsf{T}$，最终输出为 $[4,2]^\mathsf{T}$。两行成比例的是更新矩阵。此处的合并权重仍有秩 2。将下面输入第二项调到 2，观察同一个非零更新为何对该输入的输出改变量为零。
+
+<LessonDemo id="lora-rank-one" />
+
+<Citation refId="primary" locator="第 4.1 节，图 1、公式（3）" />
+
+### 4.2 从基础模型的输出起步
+
+原文让 $A$ 随机初始化，把 $B$ 置零，因而初始的低秩分支输出为零。设上游梯度 $G=\partial \mathcal{L}/\partial W_{\mathrm{eff}}$，并记 $s=\alpha/r$，则
+
+$$
+\frac{\partial\mathcal{L}}{\partial A}=sB^\mathsf{T}G,\qquad
+\frac{\partial\mathcal{L}}{\partial B}=sGA^\mathsf{T}.
+$$
+
+第一次反传时，$B=0$ 使 $A$ 的梯度为零，$B$ 的梯度仍可能非零。若两个因子都从零开始，两边的梯度都为零。用 DPO 时，$G$ 从成对的序列对数概率经模型反传。改用监督微调时，$G$ 由监督损失提供，同一套低秩参数化仍然可以使用。
+
+<Citation refId="primary" locator="第 4.1 节，初始化与缩放" />
+
+### 4.3 数参数，再决定作用在哪些层
+
+只训练两个因子时，一个投影矩阵的训练参数为 $r(d_{\mathrm{in}}+d_{\mathrm{out}})$，全矩阵更新为 $d_{\mathrm{in}}d_{\mathrm{out}}$。举例而言，$4096\times4096$ 的投影用 $r=8$ 时，新训练 65,536 个因子参数，相当于整块权重参数量的约 0.391%。计算整网的训练参数时，需要加总所有适配的投影和另行解冻的参数。
+
+<LessonDemo id="lora-parameter-count" />
+
+任务固定时，可以预先合并 $W_0+(\alpha/r)BA$，随后执行一次同规格的线性变换。若经常更换任务，可以保留基础权重和各自的因子，按任务合并，或保留分支便于切换。训练时，冻结基础权重可以省去这些权重的梯度和优化器状态。前向仍用基础权重，反向传播需要的激活也仍占用内存。
+
+<Citation refId="primary" locator="第 4.1–4.2 节，推理合并与内存" />
+
+## 实验与结果
+
+### 5.1 GPT-3 175B 微调对照
+
+表 4 在 MNLI 匹配域验证集上报告，全量微调的准确率为 89.5%，两种 LoRA 设置分别为 91.7% 和 91.6%，表中的 LoRA 可训练参数量分别为 4.7M 和 37.7M。同表的 WikiSQL 逻辑形式准确率，全量微调为 73.8%，4.7M 的 LoRA 为 73.4%。比较结论依赖任务、指标和设定，论文报告了各任务跨随机种子的典型波动。
+
+<PaperChart id="lora-mnli" />
+
+<Citation refId="primary" locator="第 5.5 节，表 4" />
+
+### 5.2 预算固定时，投影位置也影响结果
+
+表 5 把 GPT-3 175B 的预算固定在约 18M 可训练参数。WikiSQL 上，只适配 Q 时为 70.4%，只适配 V 时为 73.0%，共同适配 Q、V 时为 73.7%。同时适配 Q、K、V、O 也得到 73.7%。作者让作用在更多投影上的设置使用更小的单投影秩，以维持总预算。
+
+<PaperChart id="lora-placement" />
+
+<Citation refId="primary" locator="第 7.1 节，表 5" />
+
+## 局限
+
+- **低秩限制单层更新。** 如果目标更新含有多条重要的独立方向，小秩在这个层上能表达的改变量有限。不同任务和层的合适秩需要验证。
+- **作用位置与秩共同决定可用参数。** 固定总预算仍可留下不同的投影选择。同一个数据集上的结果也会随基础模型与训练设置变化。
+- **参数量、显存和速度是不同指标。** 可训练参数量能从形状直接计算。实际显存还受基础权重、激活、精度和批量设置影响，实际速度随硬件与实现变化。
+
+<Citation refId="primary" locator="第 4.2 节、第 7 节、第 8 节" />
+
+## 学习路线联系
+
+1. 回到[第 05 期 · Transformer](/papers/transformer/#method)，给 Q、K、V 标出输入、输出尺寸，再算同时适配 Q、V 时的参数量。
+2. 回到[第 11 期 · DPO](/papers/dpo/#method)，写下同一偏好对的损失，标出当前模型的 LoRA 因子以及固定参考策略各自的用途。
+3. 下一期研读 RAG，观察推理时加入检索证据怎样改变回答。用同一公告例子决定哪些信息应从外部材料提供。
+
+## 学习安排
+
+| 时间 | 阅读与实践 | 完成后检查 |
+| --- | --- | --- |
+| 0–15 分钟 | 看摘要与图 1 | 标出两个分支及冻结矩阵 |
+| 15–35 分钟 | 回顾投影、秩与 DPO 损失 | 写出 $W_0$、$A$、$B$ 的尺寸 |
+| 35–75 分钟 | 手算秩 1 更新和初始化梯度 | 解释为什么第一步还能训练 $B$ |
+| 75–100 分钟 | 精读表 4 和表 5 | 写出任务、指标与参数预算 |
+| 100–135 分钟 | 运行实验并核对误差下界 | 分别解释秩 1 和秩 2 的结果 |
+| 135–150 分钟 | 自测与订正 | 写出合并式与可训练参数公式 |
+
+## Python 实践
+
+**复现实验 · 教学模拟。** [查看运行记录与下载源码](/experiments/lora-rank-update/)。基础权重取 $8\times 8$ 单位矩阵。用八个标准基向量作为训练输入，恰好观察全部权重列。两个目标权重分别在基础权重上加一条幅度为 3 的更新方向，或加幅度为 3 和 2 的两条正交更新方向。全矩阵更新直接调整 64 个权重。LoRA 冻结基础权重，只调整两个因子。三种设置都做全批梯度下降。
+
+~~~powershell
+python experiments/lora-rank-update/run.py
+~~~
+
+**Windows CPU 实测。** 随机种子为 42，各训练 1,200 步，学习率 0.2，低秩分支缩放取 1。表中零值依运行输出保留六位小数。
+
+| 方法 | 可训练参数 | 秩 1 目标 RMSE | 秩 2 目标 RMSE |
+| --- | ---: | ---: | ---: |
+| 全矩阵更新 | 64 | 0.000000 | 0.000000 |
+| LoRA，$r=1$ | 16 | 0.000000 | 0.250000 |
+| LoRA，$r=2$ | 32 | 0.000000 | 0.000000 |
+
+在第二个目标中，秩 1 的最优近似保留奇异值 3，舍弃奇异值 2。剩余的 Frobenius 范数为 2，除以 $\sqrt{64}$ 得到 RMSE 下界 0.25。实测达到了这个下界。脚本还用同一个检查向量对比分支前向与合并前向，逐项误差在 $10^{-12}$ 容差内。这里输入覆盖了全部基向量，误差衡量的是线性目标的拟合。
+
+## 自测题与答案
+
+完成[第 12 期自测](/quiz/lora/)，再核对每个矩阵的维度、参数量及梯度来源。
+
+<SelfCheck />
